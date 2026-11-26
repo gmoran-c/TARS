@@ -38,4 +38,8 @@ class Planet:
         # Magnet field
         self.equatorial_surface_field = 0
 
+
     class Earth(Planet):
+
+        def __init__(self):
+            super().__init__('Earth')
