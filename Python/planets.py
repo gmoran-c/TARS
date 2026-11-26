@@ -1,12 +1,16 @@
 import numpy as np 
+import math
+import physics_formulas as pf
+import constats as const
+
 
 class Planet:
     """Class Planet with basic atributes"""
-    def __init__(self, nombre):
+    def __init__(self, name):
         # Shape and size
-        self.radious = 0
-        self.equatorial_radious = 0
-        self.polar_radius = 0
+        self.mean_radius = 0
+        self.equatorial_radious = 0 # Unique
+        self.polar_radius = 0 # Unique
         self.equatorial_circunference = 0
         self.surface_area = 0
         self.volume = 0
@@ -23,23 +27,36 @@ class Planet:
         # Rotation and orbit
         self.sidereal_day = 0
         self.solar_day = 0
-        self.axial_tilt = 0
+        self.axial_tilt = 0 # Unique
         self.orbital_period = 0
         self.mean_distance_to_sun = 0
         self.mean_orbital_speed = 0
-        self.orbital_eccentricity = 0
+        self.orbital_eccentricity = 0 # Unique
 
         #  Atmosphere and surface
-        self.sea_level_presure = 0
-        self.standar_sea_level_teperature = 0
-        self.composition = []
-        self.mean_surface_temperature = 0
+        self.sea_level_presure = 0 # Unique
+        self.standar_sea_level_teperature = 0 # Unique
+        self.composition = [] # Unique
+        self.mean_surface_temperature = 0 # Unique
 
         # Magnet field
-        self.equatorial_surface_field = 0
+        self.equatorial_surface_field = 0 # Unique
 
 
     class Earth(Planet):
 
         def __init__(self):
             super().__init__('Earth')
+            self.equatorial_radious = 6378.137
+            self.polar_radius = 6356.752
+
+            er = self.equatorial_radious
+            pr = self.polar_radius
+
+            self.mean_radius = pf.radius(er, pr)
+            mr = self.mean_radius
+
+            self.mass = 5,972e24
+            self.standard_gravity = pf.gravity(const.GRAVITATIONAL_PARAMETER, self.mass, mr)
+
+            print(self.standard_gravity)
