@@ -30,6 +30,6 @@ def real_gravity(gravitational_constant, mass, r, c_a) -> float:
 
 def centrifugal_acceleration(angular_velocity, r, l_t):
     """ Class to calculate centrifugal acceleration """
-    c_a = angular_velocity**2 * r * np.cos(l_t) ** 2
+    c_a = angular_velocity**2 * r * np.cos(np.radians(l_t)) ** 2
 
     return c_a

@@ -65,22 +65,22 @@ class Earth(Planet):
             const.GRAVITATIONAL_CONSTANT, self.mass, m_r
             )
 
-        self.centrifugal_acceleration = pf.centrifugal_acceleration(a_v, e_r, 0)
+        self.centrifugal_acceleration = pf.centrifugal_acceleration(a_v, e_r, 90)
         c_a = self.centrifugal_acceleration
-
+        print(self.centrifugal_acceleration)
         self.equatorial_gravity = pf.real_gravity(
             const.GRAVITATIONAL_CONSTANT, self.mass, e_r, c_a
         )
 
-        self.centrifugal_acceleration = pf.centrifugal_acceleration(a_v, p_r, 90)
+        self.centrifugal_acceleration = pf.centrifugal_acceleration(a_v, p_r, 0)
         c_a = self.centrifugal_acceleration
-
+        print(self.centrifugal_acceleration)
         self.polar_gravity = pf.real_gravity(
             const.GRAVITATIONAL_CONSTANT, self.mass, p_r, c_a
         )
 
 earth = Earth()
-print(earth.centrifugal_acceleration)
+
 print(earth.mean_radius)
 print("Standard gravity = ", earth.standard_gravity)
 print("Ecuatorial gravity = ", earth.equatorial_gravity)
