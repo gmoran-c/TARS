@@ -1,5 +1,5 @@
 import numpy as np
-import math
+import constants as const
 
 def radius(equatorial_radious, polar_radius) -> float:
     """ Class to calculate the mean radius of the planet """
@@ -10,27 +10,30 @@ def radius(equatorial_radious, polar_radius) -> float:
 
     return r
 
-def gravity(gravitational_constant, mass, r) -> float:
+def normal_gravity(latitude) -> float:
     """ Class to calculate the gravity of a planet """
-    G = gravitational_constant
-    M = mass
-
-    g = ((G*M)/r**2)
+    g = const.EQUATORIAL_GRAVITY * ( 1 + const.K * np.sin(latitude) ** 2 
+    ) / np.sqrt( 1 - const.ECCENTRICITY_SQUARED * np.sin(latitude) ** 2)
 
     return g
 
-def real_gravity(gravitational_constant, mass, r, c_a) -> float:
-    """ Class to calculate the gravity of a planet """
-    G = gravitational_constant
-    M = mass
-
-    g = ((G*M)/r**2)-c_a
-
-    return g
-
-def centrifugal_acceleration(angular_velocity, r, l_t):
+def centrifugal_acceleration(angular_velocity, r, latitudee):
     """ Class to calculate centrifugal acceleration """
-    l_t = np.radians(l_t)
-    c_a = angular_velocity**2 * r * np.cos(l_t)**2
+    latitudee = np.radians(latitudee)
+    c_a = angular_velocity**2 * r * np.cos(latitudee)**2
 
     return c_a
+
+def ellipsoid_radius(equatorial_radious, polar_radius, latitude):
+    latitude = np.radians(latitude)
+
+    a = equatorial_radious
+    b = polar_radius
+    eccentricity_squared = 1 - (b / a) ** 2
+
+    prime_vertical = a / np.sqrt (1 - eccentricity_squared * np.sin(latitude))
+
+    x = prime_vertical * np.cos(latitude)
+    z = prime_vertical * (1 - eccentricity_squared) * np.sin(latitude)
+
+    return np.sqrt(x**2 + z**2)

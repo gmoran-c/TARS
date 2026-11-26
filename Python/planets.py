@@ -63,27 +63,14 @@ class Earth(Planet):
         self.angular_velocity = 7.2921159e-5
         a_v = self.angular_velocity
 
-        self.standard_gravity = pf.gravity(
-            const.GRAVITATIONAL_CONSTANT, self.mass, m_r
-            )
+        latitude = 0
+        self.equatorial_gravity = pf.normal_gravity(latitude)
 
-        self.centrifugal_acceleration = pf.centrifugal_acceleration(a_v, e_r, 90)
-        c_a = self.centrifugal_acceleration
-        print("Equatorial ca = ", self.centrifugal_acceleration)
-        self.equatorial_gravity = pf.real_gravity(
-            const.GRAVITATIONAL_CONSTANT, self.mass, e_r, c_a
-        )
-
-        self.centrifugal_acceleration = pf.centrifugal_acceleration(a_v, p_r, 0)
-        c_a = self.centrifugal_acceleration
-        print("Polar ca = ", self.centrifugal_acceleration)
-        self.polar_gravity = pf.real_gravity(
-            const.GRAVITATIONAL_CONSTANT, self.mass, p_r, c_a
-        )
+        latitude = 90
+        self.polar_gravity = pf.normal_gravity(latitude)
 
 earth = Earth()
 
 print(earth.mean_radius)
-print("Standard gravity = ", earth.standard_gravity)
 print("Ecuatorial gravity = ", earth.equatorial_gravity)
 print("Polar gravity = ", earth.polar_gravity)
