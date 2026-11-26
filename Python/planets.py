@@ -1,3 +1,5 @@
+""" Planet """
+
 import physics_formulas as pf
 import constants as const
 
@@ -67,14 +69,14 @@ class Earth(Planet):
 
         self.centrifugal_acceleration = pf.centrifugal_acceleration(a_v, e_r, 90)
         c_a = self.centrifugal_acceleration
-        print(self.centrifugal_acceleration)
+        print("Equatorial ca = ", self.centrifugal_acceleration)
         self.equatorial_gravity = pf.real_gravity(
             const.GRAVITATIONAL_CONSTANT, self.mass, e_r, c_a
         )
 
         self.centrifugal_acceleration = pf.centrifugal_acceleration(a_v, p_r, 0)
         c_a = self.centrifugal_acceleration
-        print(self.centrifugal_acceleration)
+        print("Polar ca = ", self.centrifugal_acceleration)
         self.polar_gravity = pf.real_gravity(
             const.GRAVITATIONAL_CONSTANT, self.mass, p_r, c_a
         )
