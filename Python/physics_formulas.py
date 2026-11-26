@@ -12,7 +12,7 @@ def radius(equatorial_radious, polar_radius) -> float:
 
 def normal_gravity(latitude) -> float:
     """ Class to calculate the gravity of a planet """
-    g = const.EQUATORIAL_GRAVITY * ( 1 + const.K * np.sin(latitude) ** 2 
+    g = const.EQUATORIAL_GRAVITY * ( 1 + const.K * np.sin(latitude) ** 2
     ) / np.sqrt( 1 - const.ECCENTRICITY_SQUARED * np.sin(latitude) ** 2)
 
     return g
