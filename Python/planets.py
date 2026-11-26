@@ -1,5 +1,3 @@
-import numpy as np 
-import math
 import physics_formulas as pf
 import constants as const
 
@@ -52,27 +50,38 @@ class Earth(Planet):
         self.equatorial_radious = 6378137
         self.polar_radius = 6356752
 
-        er = self.equatorial_radious
-        pr = self.polar_radius
+        e_r = self.equatorial_radious
+        p_r = self.polar_radius
 
-        self.mean_radius = pf.radius(er, pr)
-        mr = self.mean_radius
+        self.mean_radius = pf.radius(e_r, p_r)
+        m_r = self.mean_radius
 
         self.mass = 5.9722e24
+
+        self.angular_velocity = 7.2921159e-5
+        a_v = self.angular_velocity
+
         self.standard_gravity = pf.gravity(
-            const.GRAVITATIONAL_CONSTANT, self.mass, mr
+            const.GRAVITATIONAL_CONSTANT, self.mass, m_r
             )
 
-        self.equatorial_gravity = pf.gravity(
-            const.GRAVITATIONAL_CONSTANT, self.mass, er
+        self.centrifugal_acceleration = pf.centrifugal_acceleration(a_v, e_r, 0)
+        c_a = self.centrifugal_acceleration
+
+        self.equatorial_gravity = pf.real_gravity(
+            const.GRAVITATIONAL_CONSTANT, self.mass, e_r, c_a
         )
 
-        self.polar_gravity = pf.gravity(
-            const.GRAVITATIONAL_CONSTANT, self.mass, pr
+        self.centrifugal_acceleration = pf.centrifugal_acceleration(a_v, p_r, 90)
+        c_a = self.centrifugal_acceleration
+
+        self.polar_gravity = pf.real_gravity(
+            const.GRAVITATIONAL_CONSTANT, self.mass, p_r, c_a
         )
 
 earth = Earth()
+print(earth.centrifugal_acceleration)
 print(earth.mean_radius)
-print(earth.standard_gravity)
-print(earth.equatorial_gravity)
-print(earth.polar_gravity)
+print("Standard gravity = ", earth.standard_gravity)
+print("Ecuatorial gravity = ", earth.equatorial_gravity)
+print("Polar gravity = ", earth.polar_gravity)

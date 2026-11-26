@@ -10,12 +10,26 @@ def radius(equatorial_radious, polar_radius) -> float:
 
     return r
 
-def gravity(gravitational_constant, mass, radius) -> float:
+def gravity(gravitational_constant, mass, r) -> float:
     """ Class to calculate the gravity of a planet """
     G = gravitational_constant
     M = mass
-    r = radius
 
-    g = (G*M)/r**2
+    g = ((G*M)/r**2)
 
     return g
+
+def real_gravity(gravitational_constant, mass, r, c_a) -> float:
+    """ Class to calculate the gravity of a planet """
+    G = gravitational_constant
+    M = mass
+
+    g = ((G*M)/r**2)-c_a
+
+    return g
+
+def centrifugal_acceleration(angular_velocity, r, l_t):
+    """ Class to calculate centrifugal acceleration """
+    c_a = angular_velocity**2 * r * np.cos(l_t) ** 2
+
+    return c_a
