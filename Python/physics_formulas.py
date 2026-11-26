@@ -10,11 +10,11 @@ def radius(equatorial_radious, polar_radius) -> float:
 
     return r
 
-def gravity(gravitational_constant, mass, mean_radius) -> float:
+def gravity(gravitational_constant, mass, radius) -> float:
     """ Class to calculate the gravity of a planet """
     G = gravitational_constant
     M = mass
-    r = mean_radius
+    r = radius
 
     g = (G*M)/r**2
 

@@ -1,0 +1,3 @@
+import math
+
+GRAVITATIONAL_CONSTANT = 6.6743e-11

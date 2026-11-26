@@ -1,12 +1,14 @@
 import numpy as np 
 import math
 import physics_formulas as pf
-import constats as const
+import constants as const
 
 
 class Planet:
     """Class Planet with basic atributes"""
     def __init__(self, name):
+        self.name = name
+
         # Shape and size
         self.mean_radius = 0
         self.equatorial_radious = 0 # Unique
@@ -43,20 +45,34 @@ class Planet:
         self.equatorial_surface_field = 0 # Unique
 
 
-    class Earth(Planet):
+class Earth(Planet):
+    """ Class for Earth """
+    def __init__(self):
+        super().__init__('Earth')
+        self.equatorial_radious = 6378137
+        self.polar_radius = 6356752
 
-        def __init__(self):
-            super().__init__('Earth')
-            self.equatorial_radious = 6378.137
-            self.polar_radius = 6356.752
+        er = self.equatorial_radious
+        pr = self.polar_radius
 
-            er = self.equatorial_radious
-            pr = self.polar_radius
+        self.mean_radius = pf.radius(er, pr)
+        mr = self.mean_radius
 
-            self.mean_radius = pf.radius(er, pr)
-            mr = self.mean_radius
+        self.mass = 5.9722e24
+        self.standard_gravity = pf.gravity(
+            const.GRAVITATIONAL_CONSTANT, self.mass, mr
+            )
 
-            self.mass = 5,972e24
-            self.standard_gravity = pf.gravity(const.GRAVITATIONAL_PARAMETER, self.mass, mr)
+        self.equatorial_gravity = pf.gravity(
+            const.GRAVITATIONAL_CONSTANT, self.mass, er
+        )
 
-            print(self.standard_gravity)
+        self.polar_gravity = pf.gravity(
+            const.GRAVITATIONAL_CONSTANT, self.mass, pr
+        )
+
+earth = Earth()
+print(earth.mean_radius)
+print(earth.standard_gravity)
+print(earth.equatorial_gravity)
+print(earth.polar_gravity)
