@@ -3,7 +3,7 @@ import math
 import numpy as np
 from manim import *
 
-from rocket import Rocket
+from rocket import DEFAULT_TIME_STEP_SECONDS, Rocket
 
 
 class TrajectoryAnimation(Scene):
@@ -13,8 +13,8 @@ class TrajectoryAnimation(Scene):
             mass=5000,
             latitude=37.1,
             turn_angle_deg=5,
-            coast_time=120,
-            dt=0.1,
+            coast_time=1000,
+            dt=DEFAULT_TIME_STEP_SECONDS,
         )
 
         times = np.array([state["time_s"] for state in states])

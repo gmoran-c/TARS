@@ -2,13 +2,16 @@ import math
 
 import physics_formulas as pf
 
+DEFAULT_TIME_STEP_SECONDS = 0.005
+
+
 class Rocket:
     """Rocket with a time-dependent thrust profile."""
 
     def __init__(
         self,
         max_thrust=100_000,
-        burn_time=30,
+        burn_time=300,
         ramp_up_time=1,
         tail_off_time=2,
     ):
@@ -59,7 +62,7 @@ class Rocket:
         initial_altitude=0,
         turn_angle_deg=5,
         coast_time=60,
-        dt=0.1,
+        dt=DEFAULT_TIME_STEP_SECONDS,
     ):
         """Integrate a local 2D trajectory through powered and ballistic flight.
 
@@ -98,16 +101,21 @@ class Rocket:
             gravity = pf.actual_gravity(current_latitude, altitude)
             acceleration_x = motor_acceleration * math.sin(angle)
             acceleration_up = motor_acceleration * math.cos(angle) - gravity
+            on_launch_pad = (
+                not has_lifted and altitude <= 0 and acceleration_up <= 0
+            )
 
             states.append({
                 "time_s": time,
                 "range_m": x,
                 "altitude_m": altitude,
+                "velocity_x_m_s": velocity_x,
+                "velocity_up_m_s": velocity_up,
                 "latitude_deg": current_latitude,
                 "thrust_n": thrust,
                 "gravity_m_s2": gravity,
-                "acceleration_x_m_s2": acceleration_x,
-                "acceleration_up_m_s2": acceleration_up,
+                "acceleration_x_m_s2": 0.0 if on_launch_pad else acceleration_x,
+                "acceleration_up_m_s2": 0.0 if on_launch_pad else acceleration_up,
             })
 
             if time >= total_time:
@@ -140,7 +148,9 @@ class Rocket:
                 velocity_x = previous_velocity_x + (
                     velocity_x - previous_velocity_x
                 ) * impact_fraction
-                velocity_up = 0.0
+                velocity_up = previous_velocity_up + (
+                    velocity_up - previous_velocity_up
+                ) * impact_fraction
                 impact_latitude = latitude + math.degrees(
                     x / pf.local_radius(latitude)
                 )
@@ -154,6 +164,8 @@ class Rocket:
                     "time_s": impact_time,
                     "range_m": x,
                     "altitude_m": altitude,
+                    "velocity_x_m_s": velocity_x,
+                    "velocity_up_m_s": velocity_up,
                     "latitude_deg": impact_latitude,
                     "thrust_n": impact_thrust,
                     "gravity_m_s2": impact_gravity,
