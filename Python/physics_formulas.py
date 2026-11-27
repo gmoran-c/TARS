@@ -26,6 +26,7 @@ def centrifugal_acceleration(angular_velocity, r, latitudee):
     return c_a
 
 def ellipsoid_radius(equatorial_radious, polar_radius, latitude):
+    """."""
     latitude = np.radians(latitude)
 
     a = equatorial_radious
@@ -40,8 +41,8 @@ def ellipsoid_radius(equatorial_radious, polar_radius, latitude):
     return np.sqrt(x**2 + z**2)
 
 def actual_gravity(latitude, altitue):
-    """"""
+    """ Gravity in a specific point """
     r = local_radius(latitude)
     g = normal_gravity(latitude) * (r / (r + altitue)) ** 2
-    
+
     return g
