@@ -3,6 +3,7 @@ import constants as const
 
 def local_radius(latitude) -> float:
     """ Class to calculate the mean radius of the planet """
+    latitude = np.radians(latitude)
     a = const.EQUATORIAL_RADIUS
     b = const.POLAR_RADIUS
 
@@ -13,6 +14,7 @@ def local_radius(latitude) -> float:
 
 def normal_gravity(latitude) -> float:
     """ Class to calculate the gravity of a planet """
+    latitude = np.radians(latitude)
     g = const.EQUATORIAL_GRAVITY * ( 1 + const.K * np.sin(latitude) ** 2
     ) / np.sqrt( 1 - const.ECCENTRICITY_SQUARED * np.sin(latitude) ** 2)
 
