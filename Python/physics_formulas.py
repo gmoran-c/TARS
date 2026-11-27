@@ -1,12 +1,13 @@
 import numpy as np
 import constants as const
 
-def radius(equatorial_radious, polar_radius) -> float:
+def local_radius(equatorial_radious, polar_radius, latitude) -> float:
     """ Class to calculate the mean radius of the planet """
     a = equatorial_radious
     b = polar_radius
 
-    r = (a*2+b)/3 # IUGG
+    r = np.sqrt(((a ** 2 * np.cos(latitude)) ** 2 + (b ** 2 * np.sin(latitude)
+    ) ** 2) / ((a * np.cos(latitude)) ** 2 + (b * np.sin(latitude)) ** 2))
 
     return r
 
