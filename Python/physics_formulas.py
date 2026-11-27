@@ -1,10 +1,10 @@
 import numpy as np
 import constants as const
 
-def local_radius(equatorial_radious, polar_radius, latitude) -> float:
+def local_radius(latitude) -> float:
     """ Class to calculate the mean radius of the planet """
-    a = equatorial_radious
-    b = polar_radius
+    a = const.EQUATORIAL_RADIUS
+    b = const.POLAR_RADIUS
 
     r = np.sqrt(((a ** 2 * np.cos(latitude)) ** 2 + (b ** 2 * np.sin(latitude)
     ) ** 2) / ((a * np.cos(latitude)) ** 2 + (b * np.sin(latitude)) ** 2))
@@ -38,3 +38,9 @@ def ellipsoid_radius(equatorial_radious, polar_radius, latitude):
     z = prime_vertical * (1 - eccentricity_squared) * np.sin(latitude)
 
     return np.sqrt(x**2 + z**2)
+
+def altitude_gravity(gravity, radius, altitude):
+
+    a_g = gravity * (radius / (radius + altitude)) ** 2
+
+    return a_g

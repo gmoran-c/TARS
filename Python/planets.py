@@ -1,6 +1,7 @@
 """ Planet """
 
 import physics_formulas as pf
+import constants as const
 
 class Planet:
     """Class Planet with basic atributes"""
@@ -47,14 +48,9 @@ class Earth(Planet):
     """ Class for Earth """
     def __init__(self):
         super().__init__('Earth')
-        self.equatorial_radious = 6378137
-        self.polar_radius = 6356752
-
-        e_r = self.equatorial_radious
-        p_r = self.polar_radius
         latitude = 45
 
-        self.actual_radius = pf.local_radius(e_r, p_r, latitude)
+        self.actual_radius = pf.local_radius(latitude)
         a_r = self.actual_radius
 
         self.mass = 5.9722e24
@@ -71,5 +67,5 @@ earth = Earth()
 print("Actual radius at latitude 0º = ", earth.actual_radius)
 print("Ecuatorial gravity = ", earth.equatorial_gravity)
 print("Polar gravity = ", earth.polar_gravity)
-print("Miura 1 launch gravity = ", pf.normal_gravity(37.1))
-print("Miura 5 launch gravity = ", pf.normal_gravity(5.2))
+print("Miura 1 launch gravity = ", pf.altitude_gravity(pf.normal_gravity(37.1), pf.local_radius(37.1), 100))
+print("Miura 5 launch gravity = ", pf.altitude_gravity(pf.normal_gravity(5.2), pf.local_radius(5.2), 100))
