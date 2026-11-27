@@ -39,8 +39,9 @@ def ellipsoid_radius(equatorial_radious, polar_radius, latitude):
 
     return np.sqrt(x**2 + z**2)
 
-def altitude_gravity(gravity, radius, altitude):
-
-    a_g = gravity * (radius / (radius + altitude)) ** 2
-
-    return a_g
+def actual_gravity(latitude, altitue):
+    """"""
+    r = local_radius(latitude)
+    g = normal_gravity(latitude) * (r / (r + altitue)) ** 2
+    
+    return g
