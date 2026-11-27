@@ -10,8 +10,8 @@ class Rocket:
 
     def __init__(
         self,
-        max_thrust=100_000,
-        burn_time=300,
+        max_thrust=7600_000,
+        burn_time=162,
         ramp_up_time=1,
         tail_off_time=2,
     ):

@@ -10,9 +10,9 @@ class TrajectoryAnimation(Scene):
     def construct(self):
         rocket = Rocket()
         states = rocket.simulate_trajectory(
-            mass=5000,
+            mass=549000,
             latitude=37.1,
-            turn_angle_deg=5,
+            turn_angle_deg=1,
             coast_time=1000,
             dt=DEFAULT_TIME_STEP_SECONDS,
         )
