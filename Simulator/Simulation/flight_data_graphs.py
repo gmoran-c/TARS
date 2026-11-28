@@ -164,6 +164,16 @@ class GravityVariationGraph(TrajectoryGraph):
     )
 
 
+class GravityMagnitudeGraph(TrajectoryGraph):
+    graph_title = "Gravedad durante el vuelo"
+    y_label = "Gravedad (m/s²)"
+    y_decimal_places = 4
+    output_name = "gravedad"
+    series = (
+        ("g", "gravity_m_s2", GREEN),
+    )
+
+
 class AltitudeGraph(TrajectoryGraph):
     graph_title = "Altitud del cohete"
     y_label = "Altitud (m)"
@@ -171,6 +181,26 @@ class AltitudeGraph(TrajectoryGraph):
     output_name = "altitud"
     series = (
         ("Altitud", "altitude_m", BLUE),
+    )
+
+
+class AirResistanceGraph(TrajectoryGraph):
+    graph_title = "Resistencia del aire"
+    y_label = "Fuerza de arrastre (N)"
+    y_decimal_places = 0
+    output_name = "resistencia_aire"
+    series = (
+        ("Resistencia", "drag_force_n", RED),
+    )
+
+
+class NoseSurfaceTemperatureGraph(TrajectoryGraph):
+    graph_title = "Estimación de temperatura en la punta"
+    y_label = "Temperatura superficial (°C)"
+    y_decimal_places = 0
+    output_name = "temperatura_punta"
+    series = (
+        ("Temperatura", "nose_surface_temperature_c", RED),
     )
 
 
@@ -236,7 +266,10 @@ def main():
         ("AccelerationGraph", "aceleracion"),
         ("VelocityGraph", "velocidad"),
         ("GravityVariationGraph", "variacion_gravedad"),
+        ("GravityMagnitudeGraph", "gravedad"),
         ("AltitudeGraph", "altitud"),
+        ("AirResistanceGraph", "resistencia_aire"),
+        ("NoseSurfaceTemperatureGraph", "temperatura_punta"),
         ("Trajectory3DGraph", "trayectoria_3d"),
     )
     environment = os.environ.copy()

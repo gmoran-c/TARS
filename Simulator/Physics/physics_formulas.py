@@ -50,6 +50,31 @@ def actual_gravity(latitude, altitue):
     return g
 
 
+def air_temperature(altitude_m):
+    """Approximate ISA ambient temperature in kelvins."""
+    altitude_m = float(altitude_m)
+    if not np.isfinite(altitude_m):
+        raise ValueError("altitude_m debe ser un valor finito")
+
+    altitude_m = max(altitude_m, 0.0)
+    earth_radius = const.EQUATORIAL_RADIUS
+    geopotential_altitude = (
+        earth_radius * altitude_m / (earth_radius + altitude_m)
+    )
+    temperature = const.ISA_SEA_LEVEL_TEMPERATURE
+    base_altitude = 0.0
+    lapse_rate = const.ISA_LAYERS[0][1]
+
+    for next_base_altitude, next_lapse_rate in const.ISA_LAYERS[1:]:
+        if geopotential_altitude < next_base_altitude:
+            break
+        temperature += lapse_rate * (next_base_altitude - base_altitude)
+        base_altitude = next_base_altitude
+        lapse_rate = next_lapse_rate
+
+    return temperature + lapse_rate * (geopotential_altitude - base_altitude)
+
+
 def air_density(altitude_m):
     """Approximate dry-air density using ISA layers up to 84.852 km."""
     altitude_m = float(altitude_m)

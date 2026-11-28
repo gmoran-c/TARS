@@ -7,6 +7,14 @@ TAIL_OFF_TIME_SECONDS = 2
 DRAG_COEFFICIENT = 0.447
 ROCKET_DIAMETER_M = 3.7
 
+# Assumed equivalent properties for the 3 cm carbon-fiber/honeycomb panel.
+# These are representative values, not measurements of a specific layup.
+NOSE_TIP_RADIUS_M = 0.2
+NOSE_WALL_THICKNESS_M = 0.03
+NOSE_SURFACE_EMISSIVITY = 0.85
+NOSE_EFFECTIVE_DENSITY_KG_M3 = 250
+NOSE_EFFECTIVE_SPECIFIC_HEAT_J_KG_K = 900
+
 # Trajectory simulation
 TIME_STEP_SECONDS = 0.005
 EARTH_ROTATION_RATE_RAD_S = 7.292115e-5
