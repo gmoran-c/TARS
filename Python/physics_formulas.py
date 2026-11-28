@@ -23,7 +23,7 @@ def normal_gravity(latitude) -> float:
 def centrifugal_acceleration(angular_velocity, r, latitudee):
     """ Class to calculate centrifugal acceleration """
     latitudee = np.radians(latitudee)
-    c_a = angular_velocity**2 * r * np.cos(latitudee)**2
+    c_a = angular_velocity ** 2 * r * np.cos(latitudee) ** 2
 
     return c_a
 
@@ -50,18 +50,6 @@ def actual_gravity(latitude, altitue):
     return g
 
 
-_ISA_LAYERS = (
-    (0.0, -0.0065),
-    (11_000.0, 0.0),
-    (20_000.0, 0.001),
-    (32_000.0, 0.0028),
-    (47_000.0, 0.0),
-    (51_000.0, -0.0028),
-    (71_000.0, -0.002),
-    (84_852.0, 0.0),
-)
-
-
 def air_density(altitude_m):
     """Approximate dry-air density using ISA layers up to 84.852 km."""
     altitude_m = float(altitude_m)
@@ -73,14 +61,14 @@ def air_density(altitude_m):
     geopotential_altitude = (
         earth_radius * altitude_m / (earth_radius + altitude_m)
     )
-    standard_gravity = 9.80665
-    specific_gas_constant = 287.05287
-    temperature = 288.15
-    pressure = 101_325.0
+    standard_gravity = const.ISA_STANDARD_GRAVITY
+    specific_gas_constant = const.DRY_AIR_SPECIFIC_GAS_CONSTANT
+    temperature = const.ISA_SEA_LEVEL_TEMPERATURE
+    pressure = const.ISA_SEA_LEVEL_PRESSURE
     base_altitude = 0.0
-    lapse_rate = _ISA_LAYERS[0][1]
+    lapse_rate = const.ISA_LAYERS[0][1]
 
-    for next_base_altitude, next_lapse_rate in _ISA_LAYERS[1:]:
+    for next_base_altitude, next_lapse_rate in const.ISA_LAYERS[1:]:
         if geopotential_altitude < next_base_altitude:
             break
 

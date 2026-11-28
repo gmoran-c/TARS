@@ -1,2 +1,3 @@
-Python/executable.py
-media
+.venv/
+venv/
+media/
