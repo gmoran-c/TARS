@@ -3,31 +3,13 @@ import math
 import numpy as np
 from manim import *
 
-from rocket import DEFAULT_TIME_STEP_SECONDS, Rocket
-from simulation_config import (
-    AZIMUTH_DEG,
-    COAST_TIME_SECONDS,
-    INITIAL_ALTITUDE_M,
-    LAUNCH_LATITUDE_DEG,
-    LAUNCH_LONGITUDE_DEG,
-    ROCKET_MASS_KG,
-    TURN_ANGLE_DEG,
-)
+from rocket import Rocket
 
 
 class TrajectoryAnimation(ThreeDScene):
     def construct(self):
         rocket = Rocket()
-        states = rocket.simulate_trajectory(
-            mass=ROCKET_MASS_KG,
-            latitude=LAUNCH_LATITUDE_DEG,
-            initial_altitude=INITIAL_ALTITUDE_M,
-            longitude=LAUNCH_LONGITUDE_DEG,
-            azimuth_deg=AZIMUTH_DEG,
-            turn_angle_deg=TURN_ANGLE_DEG,
-            coast_time=COAST_TIME_SECONDS,
-            dt=DEFAULT_TIME_STEP_SECONDS,
-        )
+        states = rocket.simulate_trajectory()
 
         times = np.array([state["time_s"] for state in states])
         trajectory_km = np.column_stack([
@@ -103,7 +85,11 @@ class TrajectoryAnimation(ThreeDScene):
         )
         readout = always_redraw(
             lambda: VGroup(
-                Text(f"Tiempo: {elapsed.get_value():.1f} s", font_size=18),
+                Text(
+                    f"T de vuelo: "
+                    f"{self._format_elapsed_time(elapsed.get_value())}",
+                    font_size=18,
+                ),
                 Text(
                     f"Altitud: {np.interp(elapsed.get_value(), times, altitudes):.0f} m",
                     font_size=18,
@@ -151,6 +137,13 @@ class TrajectoryAnimation(ThreeDScene):
             rate_func=linear,
         )
         self.wait()
+
+    @staticmethod
+    def _format_elapsed_time(elapsed_seconds):
+        total_seconds = max(0, round(elapsed_seconds))
+        hours, remainder = divmod(total_seconds, 3600)
+        minutes, seconds = divmod(remainder, 60)
+        return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
 
     @staticmethod
     def _axis_range(values):

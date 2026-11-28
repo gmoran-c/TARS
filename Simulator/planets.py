@@ -1,6 +1,6 @@
 """Earth properties and example gravity calculations."""
 
-import physics_formulas as pf
+from Physics import physics_formulas as pf
 
 
 class Earth:

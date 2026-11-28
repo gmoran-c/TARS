@@ -1,24 +1,20 @@
 import math
-
 import numpy as np
 
-import physics_formulas as pf
-
-DEFAULT_TIME_STEP_SECONDS = 0.005
-EARTH_ROTATION_RATE_RAD_S = 7.292115e-5
-
+import rocket_config as config
+from Simulator.Physics import physics_formulas as pf
 
 class Rocket:
     """Rocket with a time-dependent thrust profile."""
 
     def __init__(
         self,
-        max_thrust=7600_000,
-        burn_time=162,
-        ramp_up_time=1,
-        tail_off_time=2,
-        drag_coefficient=0.447,
-        diameter_m=3.7,
+        max_thrust=config.MAX_THRUST_N,
+        burn_time=config.BURN_TIME_SECONDS,
+        ramp_up_time=config.RAMP_UP_TIME_SECONDS,
+        tail_off_time=config.TAIL_OFF_TIME_SECONDS,
+        drag_coefficient=config.DRAG_COEFFICIENT,
+        diameter_m=config.ROCKET_DIAMETER_M,
     ):
         if max_thrust < 0:
             raise ValueError("max_thrust debe ser >= 0")
@@ -69,14 +65,14 @@ class Rocket:
     
     def simulate_trajectory(
         self,
-        mass,
-        latitude,
-        initial_altitude=0,
-        turn_angle_deg=5,
-        coast_time=60,
-        dt=DEFAULT_TIME_STEP_SECONDS,
-        longitude=0.0,
-        azimuth_deg=90,
+        mass=config.ROCKET_MASS_KG,
+        latitude=config.LAUNCH_LATITUDE_DEG,
+        initial_altitude=config.INITIAL_ALTITUDE_M,
+        turn_angle_deg=config.TURN_ANGLE_DEG,
+        coast_time=config.COAST_TIME_SECONDS,
+        dt=config.TIME_STEP_SECONDS,
+        longitude=config.LAUNCH_LONGITUDE_DEG,
+        azimuth_deg=config.AZIMUTH_DEG,
     ):
         """Integrate a 3D trajectory in Earth-fixed coordinates.
 
@@ -149,7 +145,7 @@ class Rocket:
                 math.cos(angle) * up + math.sin(angle) * heading
             )
             coriolis_acceleration = -2 * np.cross(
-                np.array([0.0, 0.0, EARTH_ROTATION_RATE_RAD_S]),
+                np.array([0.0, 0.0, config.EARTH_ROTATION_RATE_RAD_S]),
                 current_velocity,
             )
             acceleration = (

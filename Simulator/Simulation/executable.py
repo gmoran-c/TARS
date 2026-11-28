@@ -7,20 +7,13 @@ from pathlib import Path
 import subprocess
 import sys
 
+import numpy as np
+from Simulator.Rocket import rocket_config as rocket_settings
+from Simulator.Rocket.rocket import Rocket
+
 sys.dont_write_bytecode = True
 
-import numpy as np
 from manim import *
-from rocket import DEFAULT_TIME_STEP_SECONDS, Rocket
-from simulation_config import (
-    AZIMUTH_DEG,
-    COAST_TIME_SECONDS,
-    INITIAL_ALTITUDE_M,
-    LAUNCH_LATITUDE_DEG,
-    LAUNCH_LONGITUDE_DEG,
-    ROCKET_MASS_KG as MASS_KG,
-    TURN_ANGLE_DEG,
-)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_DIR = PROJECT_ROOT / "media" / "test 1"
@@ -34,7 +27,7 @@ config.images_dir = str(GRAPHS_DIR)
 class ThrustProfile(Scene):
     def construct(self):
         rocket = Rocket()
-        mass = MASS_KG
+        mass = rocket_settings.ROCKET_MASS_KG
         time = ValueTracker(0)
 
         title = Text("Empuje y aceleración del motor", font_size=32)
@@ -94,16 +87,7 @@ class ThrustProfile(Scene):
 
 
 def simulate():
-    return Rocket().simulate_trajectory(
-        mass=MASS_KG,
-        latitude=LAUNCH_LATITUDE_DEG,
-        initial_altitude=INITIAL_ALTITUDE_M,
-        turn_angle_deg=TURN_ANGLE_DEG,
-        coast_time=COAST_TIME_SECONDS,
-        dt=DEFAULT_TIME_STEP_SECONDS,
-        longitude=LAUNCH_LONGITUDE_DEG,
-        azimuth_deg=AZIMUTH_DEG,
-    )
+    return Rocket().simulate_trajectory()
 
 
 def save_csv(states):

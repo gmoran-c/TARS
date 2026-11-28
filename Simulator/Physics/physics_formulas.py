@@ -1,5 +1,5 @@
 import numpy as np
-import constants as const
+import physics_constants as const
 
 def local_radius(latitude) -> float:
     """ Class to calculate the mean radius of the planet """
