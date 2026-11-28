@@ -1,3 +1,5 @@
+import math
+
 import numpy as np
 from . import physics_constants as const
 
@@ -202,6 +204,129 @@ def ecef_to_geodetic(x, y, z):
     if abs(altitude) < 1e-6:
         altitude = 0.0
     return np.degrees(latitude), np.degrees(longitude), altitude
+
+
+def ellipsoidal_surface_distance(
+    latitude_1, longitude_1, latitude_2, longitude_2
+):
+    """Return the WGS84 geodesic distance between two surface coordinates."""
+    a = const.EQUATORIAL_RADIUS
+    b = const.POLAR_RADIUS
+    flattening = (a - b) / a
+    phi_1 = math.radians(latitude_1)
+    phi_2 = math.radians(latitude_2)
+    longitude_difference = math.radians(longitude_2 - longitude_1)
+    reduced_latitude_1 = math.atan((1 - flattening) * math.tan(phi_1))
+    reduced_latitude_2 = math.atan((1 - flattening) * math.tan(phi_2))
+    sin_u_1 = math.sin(reduced_latitude_1)
+    cos_u_1 = math.cos(reduced_latitude_1)
+    sin_u_2 = math.sin(reduced_latitude_2)
+    cos_u_2 = math.cos(reduced_latitude_2)
+    longitude = longitude_difference
+
+    for _ in range(100):
+        sin_longitude = math.sin(longitude)
+        cos_longitude = math.cos(longitude)
+        sin_sigma = math.sqrt(
+            (cos_u_2 * sin_longitude) ** 2
+            + (
+                cos_u_1 * sin_u_2
+                - sin_u_1 * cos_u_2 * cos_longitude
+            ) ** 2
+        )
+        if sin_sigma == 0:
+            return 0.0
+
+        cos_sigma = (
+            sin_u_1 * sin_u_2
+            + cos_u_1 * cos_u_2 * cos_longitude
+        )
+        sigma = math.atan2(sin_sigma, cos_sigma)
+        sin_alpha = cos_u_1 * cos_u_2 * sin_longitude / sin_sigma
+        cos_squared_alpha = 1 - sin_alpha**2
+        if cos_squared_alpha > 1e-15:
+            cos_two_sigma_midpoint = (
+                cos_sigma - 2 * sin_u_1 * sin_u_2 / cos_squared_alpha
+            )
+        else:
+            cos_two_sigma_midpoint = 0.0
+
+        coefficient = (
+            flattening
+            / 16
+            * cos_squared_alpha
+            * (4 + flattening * (4 - 3 * cos_squared_alpha))
+        )
+        next_longitude = longitude_difference + (
+            (1 - coefficient)
+            * flattening
+            * sin_alpha
+            * (
+                sigma
+                + coefficient
+                * sin_sigma
+                * (
+                    cos_two_sigma_midpoint
+                    + coefficient
+                    * cos_sigma
+                    * (-1 + 2 * cos_two_sigma_midpoint**2)
+                )
+            )
+        )
+        if abs(next_longitude - longitude) < 1e-12:
+            longitude = next_longitude
+            break
+        longitude = next_longitude
+    else:
+        raise ValueError("No converge el cálculo geodésico sobre el elipsoide")
+
+    sin_longitude = math.sin(longitude)
+    cos_longitude = math.cos(longitude)
+    sin_sigma = math.sqrt(
+        (cos_u_2 * sin_longitude) ** 2
+        + (
+            cos_u_1 * sin_u_2
+            - sin_u_1 * cos_u_2 * cos_longitude
+        ) ** 2
+    )
+    cos_sigma = (
+        sin_u_1 * sin_u_2
+        + cos_u_1 * cos_u_2 * cos_longitude
+    )
+    sigma = math.atan2(sin_sigma, cos_sigma)
+    sin_alpha = cos_u_1 * cos_u_2 * sin_longitude / sin_sigma
+    cos_squared_alpha = 1 - sin_alpha**2
+    cos_two_sigma_midpoint = (
+        cos_sigma - 2 * sin_u_1 * sin_u_2 / cos_squared_alpha
+        if cos_squared_alpha > 1e-15
+        else 0.0
+    )
+    u_squared = (
+        cos_squared_alpha * (a**2 - b**2) / b**2
+    )
+    coefficient_a = 1 + u_squared / 16384 * (
+        4096 + u_squared * (
+            -768 + u_squared * (320 - 175 * u_squared)
+        )
+    )
+    coefficient_b = u_squared / 1024 * (
+        256 + u_squared * (
+            -128 + u_squared * (74 - 47 * u_squared)
+        )
+    )
+    delta_sigma = coefficient_b * sin_sigma * (
+        cos_two_sigma_midpoint
+        + coefficient_b / 4 * (
+            cos_sigma * (
+                -1 + 2 * cos_two_sigma_midpoint**2
+            )
+            - coefficient_b / 6
+            * cos_two_sigma_midpoint
+            * (-3 + 4 * sin_sigma**2)
+            * (-3 + 4 * cos_two_sigma_midpoint**2)
+        )
+    )
+    return b * coefficient_a * (sigma - delta_sigma)
 
 
 def local_enu_basis(latitude, longitude):

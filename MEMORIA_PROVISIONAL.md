@@ -11,7 +11,8 @@ El proyecto simula la trayectoria de un cohete durante la fase propulsada y el v
 
 La superficie terrestre se representa mediante un elipsoide WGS84 con radio ecuatorial de **6.378.137 m** y radio polar configurado en **6.356.752 m** (redondeado). La integración emplea coordenadas cartesianas ECEF; las conversiones entre ECEF y coordenadas geodésicas permiten obtener latitud, longitud y altura elipsoidal en cada instante.
 
-La gravedad se calcula con la fórmula de gravedad normal existente, dependiente de la latitud, y una corrección por altura. Su dirección se aproxima mediante la normal local al elipsoide. También se incorpora el término de Coriolis asociado a la rotación terrestre.
+La gravedad se calcula con la fórmula de gravedad normal existente, depen
+diente de la latitud, y una corrección por altura. Su dirección se aproxima mediante la normal local al elipsoide. También se incorpora el término de Coriolis asociado a la rotación terrestre.
 
 ## 3. Empuje, masa e integración
 

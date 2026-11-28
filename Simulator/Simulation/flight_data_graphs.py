@@ -26,6 +26,10 @@ config.images_dir = str(GRAPHS_DIR)
 class TrajectoryGraph(Scene):
     graph_title = ""
     y_label = ""
+    x_label = "Tiempo (s)"
+    x_field = "time_s"
+    x_scale = 1
+    show_legend = True
     series = ()
     y_decimal_places = 2
     output_name = ""
@@ -38,7 +42,9 @@ class TrajectoryGraph(Scene):
                 state for state in states
                 if state["time_s"] <= self.time_limit
             ]
-        times = np.array([state["time_s"] for state in states])
+        x_values = np.array([
+            state[self.x_field] * self.x_scale for state in states
+        ])
         series_values = []
         for label, field, color in self.series:
             values = np.array([state[field] for state in states])
@@ -50,7 +56,7 @@ class TrajectoryGraph(Scene):
             min(GRAPH_POINT_LIMIT, len(states)),
             dtype=int,
         )
-        plot_times = times[indices]
+        plot_x_values = x_values[indices]
         all_y_values = np.concatenate([values[indices] for _, values, _ in series_values])
         y_min = float(np.min(all_y_values))
         y_max = float(np.max(all_y_values))
@@ -58,12 +64,13 @@ class TrajectoryGraph(Scene):
         y_min -= padding
         y_max += padding
 
-        x_step = self._nice_step(times[-1] / 5)
+        x_step = self._nice_step(x_values[-1] / 5)
+        x_max = x_step * math.ceil(x_values[-1] / x_step)
         y_step = self._nice_step((y_max - y_min) / 5)
         y_min = math.floor(y_min / y_step) * y_step
         y_max = math.ceil(y_max / y_step) * y_step
         axes = Axes(
-            x_range=[0, x_step * 5, x_step],
+            x_range=[0, x_max, x_step],
             y_range=[y_min, y_max, y_step],
             x_length=10,
             y_length=4.8,
@@ -82,27 +89,29 @@ class TrajectoryGraph(Scene):
 
         title = Text(self.graph_title, font_size=32).to_edge(UP)
         labels = axes.get_axis_labels(
-            x_label=Text("Tiempo (s)", font_size=22),
+            x_label=Text(self.x_label, font_size=22),
             y_label=Text(self.y_label, font_size=22),
         )
         graphs = [
             axes.plot_line_graph(
-                x_values=plot_times,
+                x_values=plot_x_values,
                 y_values=values[indices],
                 line_color=color,
                 add_vertex_dots=False,
             )
             for _, values, color in series_values
         ]
-        legend = VGroup(
-            *[
-                VGroup(
-                    Line(LEFT, RIGHT, color=color),
-                    Text(label, font_size=18),
-                ).arrange(RIGHT, buff=0.15)
-                for label, _, color in series_values
-            ]
-        ).arrange(DOWN, aligned_edge=LEFT, buff=0.15).to_corner(UR, buff=0.3)
+        legend = VGroup()
+        if self.show_legend:
+            legend = VGroup(
+                *[
+                    VGroup(
+                        Line(LEFT, RIGHT, color=color),
+                        Text(label, font_size=18),
+                    ).arrange(RIGHT, buff=0.15)
+                    for label, _, color in series_values
+                ]
+            ).arrange(DOWN, aligned_edge=LEFT, buff=0.15).to_corner(UR, buff=0.3)
 
         self.add(title, axes, labels, *graphs, legend)
 
@@ -204,6 +213,28 @@ class AltitudeGraph(TrajectoryGraph):
         ("Altitud", "altitude_m", BLUE),
     )
 
+class AltitudeDistanceGraph(TrajectoryGraph):
+    graph_title = "Altitud en función de la distancia recorrida"
+    y_label = "Altitud (m)"
+    x_label = "Distancia (km)"
+    x_field = "ellipsoidal_surface_distance_m"
+    x_scale = 1 / 1000
+    show_legend = False
+    y_decimal_places = 0
+    output_name = "altitud_vs_distancia"
+    series = (
+        ("Altitud", "altitude_m", BLUE),
+    )
+
+class EllipsoidalDistanceGraph(TrajectoryGraph):
+    graph_title = "Distancia recorrida sobre el elipsoide"
+    y_label = "Distancia acumulada (m)"
+    y_decimal_places = 0
+    output_name = "distancia_elipsoidal"
+    series = (
+        ("Distancia", "ellipsoidal_surface_distance_m", GREEN),
+    )
+
 
 class AirResistanceGraph(TrajectoryGraph):
     graph_title = "Resistencia del aire"
@@ -272,7 +303,7 @@ class Trajectory3DGraph(ThreeDScene):
         title = Text("Trayectoria 3D sobre el elipsoide terrestre", font_size=26)
         title.to_corner(UL)
         self.set_camera_orientation(
-            phi=65 * DEGREES,
+            phi=95 * DEGREES,
             theta=-45 * DEGREES,
             zoom=0.9,
         )
@@ -291,6 +322,8 @@ def main():
         ("GravityVariationGraph", "variacion_gravedad"),
         ("GravityMagnitudeGraph", "gravedad"),
         ("AltitudeGraph", "altitud"),
+        ("AltitudeDistanceGraph", "altitud_vs_distancia"),
+        ("EllipsoidalDistanceGraph", "distancia_elipsoidal"),
         ("AirResistanceGraph", "resistencia_aire"),
         ("NoseSurfaceTemperatureGraph", "temperatura_punta"),
         ("Trajectory3DGraph", "trayectoria_3d"),

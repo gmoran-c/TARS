@@ -289,4 +289,16 @@ class Rocket:
             velocity = next_velocity
             current_mass = next_mass
 
+        surface_distance = 0.0
+        for index, state in enumerate(states):
+            if index:
+                previous_state = states[index - 1]
+                surface_distance += pf.ellipsoidal_surface_distance(
+                    previous_state["latitude_deg"],
+                    previous_state["longitude_deg"],
+                    state["latitude_deg"],
+                    state["longitude_deg"],
+                )
+            state["ellipsoidal_surface_distance_m"] = surface_distance
+
         return states

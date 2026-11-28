@@ -14,6 +14,7 @@ CSV_PATH = OUTPUT_DIR / "trajectory_data.csv"
 CSV_FIELDS = (
     "time_s",
     "range_m",
+    "ellipsoidal_surface_distance_m",
     "east_m",
     "north_m",
     "altitude_m",

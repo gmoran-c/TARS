@@ -8,6 +8,9 @@ Generate the flight-data CSV:
 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m Simulator.Simulation.flight_data_generator
 ```
 
+The CSV includes cumulative distance traveled by the rocket's ground projection
+over the WGS84 ellipsoid; altitude is not included in this surface distance.
+
 Generate the flight graphs from that CSV:
 
 ```bash
