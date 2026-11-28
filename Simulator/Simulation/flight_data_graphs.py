@@ -143,6 +143,27 @@ class ThrustGraph(TrajectoryGraph):
     )
 
 
+class MassGraph(TrajectoryGraph):
+    graph_title = "Masa del cohete durante el vuelo"
+    y_label = "Masa (kg)"
+    y_decimal_places = 0
+    output_name = "masa"
+    series = (
+        ("Masa total", "mass_kg", GREEN),
+    )
+
+
+class PropellantConsumptionGraph(TrajectoryGraph):
+    graph_title = "Propelente consumido"
+    y_label = "Propelente consumido (kg)"
+    y_decimal_places = 0
+    output_name = "propelente_consumido"
+    time_limit = rocket_settings.BURN_TIME_SECONDS
+    series = (
+        ("Consumido", "propellant_consumed_kg", ORANGE),
+    )
+
+
 class VelocityGraph(TrajectoryGraph):
     graph_title = "Velocidad del cohete"
     y_label = "Velocidad (m/s)"
@@ -263,6 +284,8 @@ def main():
     generate_flight_data()
     scenes = (
         ("ThrustGraph", "empuje"),
+        ("MassGraph", "masa"),
+        ("PropellantConsumptionGraph", "propelente_consumido"),
         ("AccelerationGraph", "aceleracion"),
         ("VelocityGraph", "velocidad"),
         ("GravityVariationGraph", "variacion_gravedad"),

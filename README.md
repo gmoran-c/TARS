@@ -17,3 +17,7 @@ PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m Simulator.Simulation.flight_data_g
 The nose-temperature curve is a rough lumped-panel estimate based on Sutton-Graves
 heating and radiative cooling. It assumes representative carbon-fiber/honeycomb
 properties and does not model temperature gradients, ablation, or structural failure.
+
+Propellant flow is estimated from thrust and specific impulse. With the current
+thrust profile and Isp, the engine shuts down with some propellant remaining above
+the configured dry mass.

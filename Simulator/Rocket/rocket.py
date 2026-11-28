@@ -2,6 +2,7 @@ import math
 import numpy as np
 
 from . import rocket_config as config
+from Simulator.Physics import physics_constants as physical_constants
 from Simulator.Physics import physics_formulas as pf
 
 class Rocket:
@@ -73,15 +74,22 @@ class Rocket:
         dt=config.TIME_STEP_SECONDS,
         longitude=config.LAUNCH_LONGITUDE_DEG,
         azimuth_deg=config.AZIMUTH_DEG,
+        dry_mass=config.ROCKET_DRY_MASS_KG,
+        specific_impulse=config.ROCKET_SPECIFIC_IMPULSE_S,
     ):
         """Integrate a 3D trajectory in Earth-fixed coordinates.
 
         Gravity magnitude comes from the existing latitude/altitude model;
         its direction follows the WGS84 ellipsoid normal. Drag assumes still
-        air co-rotating with Earth; mass, drag coefficient and area are fixed.
+        air co-rotating with Earth. Vehicle mass decreases with propellant use;
+        drag coefficient and reference area remain fixed.
         """
-        if mass <= 0:
+        if not math.isfinite(mass) or mass <= 0:
             raise ValueError("mass debe ser > 0")
+        if not math.isfinite(dry_mass) or not 0 < dry_mass <= mass:
+            raise ValueError("dry_mass debe estar entre 0 y mass")
+        if not math.isfinite(specific_impulse) or specific_impulse <= 0:
+            raise ValueError("specific_impulse debe ser finito y > 0")
         if not -90 <= latitude <= 90:
             raise ValueError("latitude debe estar entre -90 y 90 grados")
         if not -180 <= longitude <= 180:
@@ -95,6 +103,11 @@ class Rocket:
 
         total_time = self.burn_time + coast_time
         step_count = math.ceil(total_time / dt)
+        initial_mass = mass
+        current_mass = mass
+        exhaust_velocity = (
+            specific_impulse * physical_constants.ISA_STANDARD_GRAVITY
+        )
         position = pf.geodetic_to_ecef(latitude, longitude, initial_altitude)
         launch_position = position.copy()
         velocity = np.zeros(3, dtype=float)
@@ -107,7 +120,9 @@ class Rocket:
         has_lifted = initial_altitude > 0
         states = []
 
-        def evaluate_state(time, current_position, current_velocity, lifted):
+        def evaluate_state(
+            time, current_position, current_velocity, state_mass, lifted
+        ):
             current_latitude, current_longitude, altitude = pf.ecef_to_geodetic(
                 *current_position
             )
@@ -120,8 +135,9 @@ class Rocket:
             angle = math.radians(
                 turn_angle_deg * min(time / self.burn_time, 1.0)
             )
-            thrust = self.thrust(time)
-            motor_acceleration = thrust / mass
+            thrust = self.thrust(time) if state_mass > dry_mass else 0.0
+            mass_flow_rate = thrust / exhaust_velocity
+            motor_acceleration = thrust / state_mass
             gravity = pf.actual_gravity(current_latitude, altitude)
             density = pf.air_density(altitude)
             air_relative_speed = float(np.linalg.norm(current_velocity))
@@ -130,7 +146,7 @@ class Rocket:
                 * density
                 * self.drag_coefficient
                 * self.reference_area_m2
-                / mass
+                / state_mass
                 * air_relative_speed
                 * current_velocity
             )
@@ -181,6 +197,10 @@ class Rocket:
                 "velocity_east_m_s": float(np.dot(current_velocity, east)),
                 "velocity_north_m_s": float(np.dot(current_velocity, north)),
                 "thrust_n": thrust,
+                "mass_kg": state_mass,
+                "propellant_consumed_kg": initial_mass - state_mass,
+                "propellant_remaining_kg": max(state_mass - dry_mass, 0.0),
+                "propellant_mass_flow_kg_s": mass_flow_rate,
                 "gravity_m_s2": gravity,
                 "air_density_kg_m3": density,
                 "drag_force_n": drag_force,
@@ -205,7 +225,7 @@ class Rocket:
         for step_index in range(step_count + 1):
             time = min(step_index * dt, total_time)
             state, acceleration, up, altitude = evaluate_state(
-                time, position, velocity, has_lifted
+                time, position, velocity, current_mass, has_lifted
             )
             states.append(state)
 
@@ -213,7 +233,22 @@ class Rocket:
                 break
 
             step = min(dt, total_time - time)
+            end_time = time + step
+            if current_mass > dry_mass:
+                start_thrust = self.thrust(time)
+                end_thrust = self.thrust(end_time)
+                average_mass_flow = (
+                    (start_thrust + end_thrust) / 2 / exhaust_velocity
+                )
+                next_mass = max(
+                    dry_mass,
+                    current_mass - average_mass_flow * step,
+                )
+            else:
+                next_mass = current_mass
+
             if not has_lifted and altitude <= 0 and np.dot(acceleration, up) <= 0:
+                current_mass = next_mass
                 continue
             if not has_lifted:
                 has_lifted = True
@@ -237,10 +272,14 @@ class Rocket:
                 impact_velocity = velocity + (
                     next_velocity - velocity
                 ) * impact_fraction
+                impact_mass = current_mass + (
+                    next_mass - current_mass
+                ) * impact_fraction
                 impact_state, _, _, _ = evaluate_state(
                     impact_time,
                     impact_position,
                     impact_velocity,
+                    impact_mass,
                     True,
                 )
                 states.append(impact_state)
@@ -248,5 +287,6 @@ class Rocket:
 
             position = next_position
             velocity = next_velocity
+            current_mass = next_mass
 
         return states
