@@ -1,8 +1,11 @@
 import math
 
+import numpy as np
+
 import physics_formulas as pf
 
 DEFAULT_TIME_STEP_SECONDS = 0.005
+EARTH_ROTATION_RATE_RAD_S = 7.292115e-5
 
 
 class Rocket:
@@ -63,16 +66,20 @@ class Rocket:
         turn_angle_deg=5,
         coast_time=60,
         dt=DEFAULT_TIME_STEP_SECONDS,
+        longitude=0.0,
+        azimuth_deg=90,
     ):
-        """Integrate a local 2D trajectory through powered and ballistic flight.
+        """Integrate a 3D trajectory in Earth-fixed coordinates.
 
-        The rocket mass is held constant. The horizontal axis follows the
-        north-south direction so latitude can be updated from horizontal range.
+        Gravity magnitude comes from the existing latitude/altitude model;
+        its direction follows the WGS84 ellipsoid normal. Mass is constant.
         """
         if mass <= 0:
             raise ValueError("mass debe ser > 0")
         if not -90 <= latitude <= 90:
             raise ValueError("latitude debe estar entre -90 y 90 grados")
+        if not -180 <= longitude <= 180:
+            raise ValueError("longitude debe estar entre -180 y 180 grados")
         if initial_altitude < 0:
             raise ValueError("initial_altitude debe ser >= 0")
         if coast_time < 0:
@@ -82,104 +89,134 @@ class Rocket:
 
         total_time = self.burn_time + coast_time
         step_count = math.ceil(total_time / dt)
-        x = 0.0
-        altitude = initial_altitude
-        velocity_x = 0.0
-        velocity_up = 0.0
+        position = pf.geodetic_to_ecef(latitude, longitude, initial_altitude)
+        launch_position = position.copy()
+        velocity = np.zeros(3, dtype=float)
+        launch_east, launch_north, _ = pf.local_enu_basis(latitude, longitude)
+        azimuth = math.radians(azimuth_deg % 360)
+        launch_heading = (
+            math.cos(azimuth) * launch_north
+            + math.sin(azimuth) * launch_east
+        )
         has_lifted = initial_altitude > 0
         states = []
 
-        for step_index in range(step_count + 1):
-            time = min(step_index * dt, total_time)
-            current_latitude = latitude + math.degrees(
-                x / (pf.local_radius(latitude) + altitude)
+        def evaluate_state(time, current_position, current_velocity, lifted):
+            current_latitude, current_longitude, altitude = pf.ecef_to_geodetic(
+                *current_position
             )
-            turn_fraction = min(time / self.burn_time, 1.0)
-            angle = math.radians(turn_angle_deg * turn_fraction)
+            east, north, up = pf.local_enu_basis(
+                current_latitude, current_longitude
+            )
+            heading = (
+                math.cos(azimuth) * north + math.sin(azimuth) * east
+            )
+            angle = math.radians(
+                turn_angle_deg * min(time / self.burn_time, 1.0)
+            )
             thrust = self.thrust(time)
-            motor_acceleration = self.engine_acceleration(mass, time)
+            motor_acceleration = thrust / mass
             gravity = pf.actual_gravity(current_latitude, altitude)
-            acceleration_x = motor_acceleration * math.sin(angle)
-            acceleration_up = motor_acceleration * math.cos(angle) - gravity
-            on_launch_pad = (
-                not has_lifted and altitude <= 0 and acceleration_up <= 0
+            thrust_direction = (
+                math.cos(angle) * up + math.sin(angle) * heading
             )
-
-            states.append({
+            coriolis_acceleration = -2 * np.cross(
+                np.array([0.0, 0.0, EARTH_ROTATION_RATE_RAD_S]),
+                current_velocity,
+            )
+            acceleration = (
+                motor_acceleration * thrust_direction
+                - gravity * up
+                + coriolis_acceleration
+            )
+            on_launch_pad = (
+                not lifted
+                and altitude <= 0
+                and np.dot(acceleration, up) <= 0
+            )
+            displacement = current_position - launch_position
+            east_range = float(np.dot(displacement, launch_east))
+            north_range = float(np.dot(displacement, launch_north))
+            state = {
                 "time_s": time,
-                "range_m": x,
+                "range_m": math.hypot(east_range, north_range),
+                "east_m": east_range,
+                "north_m": north_range,
                 "altitude_m": altitude,
-                "velocity_x_m_s": velocity_x,
-                "velocity_up_m_s": velocity_up,
                 "latitude_deg": current_latitude,
+                "longitude_deg": current_longitude,
+                "position_ecef_x_m": current_position[0],
+                "position_ecef_y_m": current_position[1],
+                "position_ecef_z_m": current_position[2],
+                "velocity_ecef_x_m_s": current_velocity[0],
+                "velocity_ecef_y_m_s": current_velocity[1],
+                "velocity_ecef_z_m_s": current_velocity[2],
+                "velocity_x_m_s": float(np.dot(current_velocity, heading)),
+                "velocity_up_m_s": float(np.dot(current_velocity, up)),
+                "velocity_east_m_s": float(np.dot(current_velocity, east)),
+                "velocity_north_m_s": float(np.dot(current_velocity, north)),
                 "thrust_n": thrust,
                 "gravity_m_s2": gravity,
-                "acceleration_x_m_s2": 0.0 if on_launch_pad else acceleration_x,
-                "acceleration_up_m_s2": 0.0 if on_launch_pad else acceleration_up,
-            })
+                "acceleration_x_m_s2": (
+                    0.0 if on_launch_pad else float(np.dot(acceleration, heading))
+                ),
+                "acceleration_up_m_s2": (
+                    0.0 if on_launch_pad else float(np.dot(acceleration, up))
+                ),
+                "acceleration_east_m_s2": (
+                    0.0 if on_launch_pad else float(np.dot(acceleration, east))
+                ),
+                "acceleration_north_m_s2": (
+                    0.0 if on_launch_pad else float(np.dot(acceleration, north))
+                ),
+            }
+            return state, acceleration, up, altitude
+
+        for step_index in range(step_count + 1):
+            time = min(step_index * dt, total_time)
+            state, acceleration, up, altitude = evaluate_state(
+                time, position, velocity, has_lifted
+            )
+            states.append(state)
 
             if time >= total_time:
                 break
 
             step = min(dt, total_time - time)
-            if not has_lifted and altitude <= 0:
-                if acceleration_up <= 0:
-                    velocity_x = 0.0
-                    velocity_up = 0.0
-                    continue
+            if not has_lifted and altitude <= 0 and np.dot(acceleration, up) <= 0:
+                continue
+            if not has_lifted:
                 has_lifted = True
 
-            previous_altitude = altitude
-            previous_x = x
-            previous_velocity_x = velocity_x
-            previous_velocity_up = velocity_up
-            velocity_x += acceleration_x * step
-            velocity_up += acceleration_up * step
-            next_x = x + velocity_x * step
-            next_altitude = altitude + velocity_up * step
+            next_velocity = velocity + acceleration * step
+            next_position = position + next_velocity * step
+            _, _, next_altitude = pf.ecef_to_geodetic(*next_position)
 
-            if has_lifted and previous_altitude > 0 and next_altitude <= 0:
-                impact_fraction = previous_altitude / (
-                    previous_altitude - next_altitude
-                )
+            if has_lifted and altitude > 0 and next_altitude <= 0:
+                impact_fraction = altitude / (altitude - next_altitude)
                 impact_time = time + impact_fraction * step
-                x = previous_x + (next_x - previous_x) * impact_fraction
-                altitude = 0.0
-                velocity_x = previous_velocity_x + (
-                    velocity_x - previous_velocity_x
+                impact_position = position + (
+                    next_position - position
                 ) * impact_fraction
-                velocity_up = previous_velocity_up + (
-                    velocity_up - previous_velocity_up
+                impact_latitude, impact_longitude, _ = pf.ecef_to_geodetic(
+                    *impact_position
+                )
+                impact_position = pf.geodetic_to_ecef(
+                    impact_latitude, impact_longitude, 0.0
+                )
+                impact_velocity = velocity + (
+                    next_velocity - velocity
                 ) * impact_fraction
-                impact_latitude = latitude + math.degrees(
-                    x / pf.local_radius(latitude)
+                impact_state, _, _, _ = evaluate_state(
+                    impact_time,
+                    impact_position,
+                    impact_velocity,
+                    True,
                 )
-                impact_gravity = pf.actual_gravity(impact_latitude, altitude)
-                impact_thrust = self.thrust(impact_time)
-                impact_angle = math.radians(
-                    turn_angle_deg * min(impact_time / self.burn_time, 1.0)
-                )
-                impact_motor_acceleration = impact_thrust / mass
-                states.append({
-                    "time_s": impact_time,
-                    "range_m": x,
-                    "altitude_m": altitude,
-                    "velocity_x_m_s": velocity_x,
-                    "velocity_up_m_s": velocity_up,
-                    "latitude_deg": impact_latitude,
-                    "thrust_n": impact_thrust,
-                    "gravity_m_s2": impact_gravity,
-                    "acceleration_x_m_s2": (
-                        impact_motor_acceleration * math.sin(impact_angle)
-                    ),
-                    "acceleration_up_m_s2": (
-                        impact_motor_acceleration * math.cos(impact_angle)
-                        - impact_gravity
-                    ),
-                })
+                states.append(impact_state)
                 break
 
-            x = next_x
-            altitude = max(0.0, next_altitude)
+            position = next_position
+            velocity = next_velocity
 
         return states
