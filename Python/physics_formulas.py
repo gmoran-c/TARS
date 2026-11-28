@@ -49,6 +49,82 @@ def actual_gravity(latitude, altitue):
 
     return g
 
+
+_ISA_LAYERS = (
+    (0.0, -0.0065),
+    (11_000.0, 0.0),
+    (20_000.0, 0.001),
+    (32_000.0, 0.0028),
+    (47_000.0, 0.0),
+    (51_000.0, -0.0028),
+    (71_000.0, -0.002),
+    (84_852.0, 0.0),
+)
+
+
+def air_density(altitude_m):
+    """Approximate dry-air density using ISA layers up to 84.852 km."""
+    altitude_m = float(altitude_m)
+    if not np.isfinite(altitude_m):
+        raise ValueError("altitude_m debe ser un valor finito")
+
+    altitude_m = max(altitude_m, 0.0)
+    earth_radius = const.EQUATORIAL_RADIUS
+    geopotential_altitude = (
+        earth_radius * altitude_m / (earth_radius + altitude_m)
+    )
+    standard_gravity = 9.80665
+    specific_gas_constant = 287.05287
+    temperature = 288.15
+    pressure = 101_325.0
+    base_altitude = 0.0
+    lapse_rate = _ISA_LAYERS[0][1]
+
+    for next_base_altitude, next_lapse_rate in _ISA_LAYERS[1:]:
+        if geopotential_altitude < next_base_altitude:
+            break
+
+        layer_height = next_base_altitude - base_altitude
+        if lapse_rate == 0:
+            pressure *= np.exp(
+                -standard_gravity
+                * layer_height
+                / (specific_gas_constant * temperature)
+            )
+        else:
+            next_temperature = temperature + lapse_rate * layer_height
+            pressure *= (
+                next_temperature / temperature
+            ) ** (
+                -standard_gravity
+                / (specific_gas_constant * lapse_rate)
+            )
+            temperature = next_temperature
+
+        base_altitude = next_base_altitude
+        lapse_rate = next_lapse_rate
+
+    layer_height = geopotential_altitude - base_altitude
+    temperature_at_altitude = temperature + lapse_rate * layer_height
+    if lapse_rate == 0:
+        pressure_at_altitude = pressure * np.exp(
+            -standard_gravity
+            * layer_height
+            / (specific_gas_constant * temperature)
+        )
+    else:
+        pressure_at_altitude = pressure * (
+            temperature_at_altitude / temperature
+        ) ** (
+            -standard_gravity
+            / (specific_gas_constant * lapse_rate)
+        )
+
+    return pressure_at_altitude / (
+        specific_gas_constant * temperature_at_altitude
+    )
+
+
 def geodetic_to_ecef(latitude, longitude, altitude):
     """Convert geodetic degrees and ellipsoid height to WGS84 ECEF metres."""
     latitude = np.radians(latitude)

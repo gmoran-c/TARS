@@ -4,18 +4,28 @@ import numpy as np
 from manim import *
 
 from rocket import DEFAULT_TIME_STEP_SECONDS, Rocket
+from simulation_config import (
+    AZIMUTH_DEG,
+    COAST_TIME_SECONDS,
+    INITIAL_ALTITUDE_M,
+    LAUNCH_LATITUDE_DEG,
+    LAUNCH_LONGITUDE_DEG,
+    ROCKET_MASS_KG,
+    TURN_ANGLE_DEG,
+)
 
 
 class TrajectoryAnimation(ThreeDScene):
     def construct(self):
         rocket = Rocket()
         states = rocket.simulate_trajectory(
-            mass=549000,
-            latitude=37.1,
-            longitude=-6.7,
-            azimuth_deg=90,
-            turn_angle_deg=1,
-            coast_time=1000,
+            mass=ROCKET_MASS_KG,
+            latitude=LAUNCH_LATITUDE_DEG,
+            initial_altitude=INITIAL_ALTITUDE_M,
+            longitude=LAUNCH_LONGITUDE_DEG,
+            azimuth_deg=AZIMUTH_DEG,
+            turn_angle_deg=TURN_ANGLE_DEG,
+            coast_time=COAST_TIME_SECONDS,
             dt=DEFAULT_TIME_STEP_SECONDS,
         )
 

@@ -17,6 +17,8 @@ class Rocket:
         burn_time=162,
         ramp_up_time=1,
         tail_off_time=2,
+        drag_coefficient=0.447,
+        diameter_m=3.7,
     ):
         if max_thrust < 0:
             raise ValueError("max_thrust debe ser >= 0")
@@ -26,11 +28,18 @@ class Rocket:
             raise ValueError("Los tiempos de transición deben ser >= 0")
         if ramp_up_time + tail_off_time > burn_time:
             raise ValueError("Las transiciones no pueden superar burn_time")
+        if not math.isfinite(drag_coefficient) or drag_coefficient < 0:
+            raise ValueError("drag_coefficient debe ser finito y >= 0")
+        if not math.isfinite(diameter_m) or diameter_m < 0:
+            raise ValueError("diameter_m debe ser finito y >= 0")
 
         self.max_thrust = max_thrust
         self.burn_time = burn_time
         self.ramp_up_time = ramp_up_time
         self.tail_off_time = tail_off_time
+        self.drag_coefficient = drag_coefficient
+        self.diameter_m = diameter_m
+        self.reference_area_m2 = math.pi * diameter_m**2 / 4
 
     @staticmethod
     def _smoothstep(x):
@@ -72,7 +81,8 @@ class Rocket:
         """Integrate a 3D trajectory in Earth-fixed coordinates.
 
         Gravity magnitude comes from the existing latitude/altitude model;
-        its direction follows the WGS84 ellipsoid normal. Mass is constant.
+        its direction follows the WGS84 ellipsoid normal. Drag assumes still
+        air co-rotating with Earth; mass, drag coefficient and area are fixed.
         """
         if mass <= 0:
             raise ValueError("mass debe ser > 0")
@@ -117,6 +127,24 @@ class Rocket:
             thrust = self.thrust(time)
             motor_acceleration = thrust / mass
             gravity = pf.actual_gravity(current_latitude, altitude)
+            density = pf.air_density(altitude)
+            air_relative_speed = float(np.linalg.norm(current_velocity))
+            drag_acceleration = (
+                -0.5
+                * density
+                * self.drag_coefficient
+                * self.reference_area_m2
+                / mass
+                * air_relative_speed
+                * current_velocity
+            )
+            drag_force = (
+                0.5
+                * density
+                * self.drag_coefficient
+                * self.reference_area_m2
+                * air_relative_speed**2
+            )
             thrust_direction = (
                 math.cos(angle) * up + math.sin(angle) * heading
             )
@@ -128,6 +156,7 @@ class Rocket:
                 motor_acceleration * thrust_direction
                 - gravity * up
                 + coriolis_acceleration
+                + drag_acceleration
             )
             on_launch_pad = (
                 not lifted
@@ -157,6 +186,11 @@ class Rocket:
                 "velocity_north_m_s": float(np.dot(current_velocity, north)),
                 "thrust_n": thrust,
                 "gravity_m_s2": gravity,
+                "air_density_kg_m3": density,
+                "drag_force_n": drag_force,
+                "drag_acceleration_m_s2": float(
+                    np.linalg.norm(drag_acceleration)
+                ),
                 "acceleration_x_m_s2": (
                     0.0 if on_launch_pad else float(np.dot(acceleration, heading))
                 ),
