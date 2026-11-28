@@ -25,7 +25,7 @@ class TrajectoryAnimation(ThreeDScene):
             [state["north_m"] for state in states],
             [state["altitude_m"] for state in states],
         ]) / 1000
-        altitudes = trajectory_km[:, 2]
+        altitudes = np.array([state["altitude_m"] for state in states])
         latitudes = np.array([state["latitude_deg"] for state in states])
         longitudes = np.array([state["longitude_deg"] for state in states])
         axis_ranges = [
@@ -44,7 +44,7 @@ class TrajectoryAnimation(ThreeDScene):
             axis_config={
                 "include_numbers": True,
                 "numbers_to_exclude": [0],
-                "decimal_number_config": {"num_decimal_places": 1},
+                "decimal_number_config": {"num_decimal_places": 2},
             },
         )
         axis_labels = axes.get_axis_labels(
@@ -75,9 +75,9 @@ class TrajectoryAnimation(ThreeDScene):
             for index in indices
             if times[index] >= rocket.burn_time
         ]
-        powered_path = VMobject(color=YELLOW, stroke_width=4)
+        powered_path = VMobject(color=YELLOW, stroke_width=7)
         powered_path.set_points_as_corners(powered_points)
-        coast_path = VMobject(color=BLUE, stroke_width=4)
+        coast_path = VMobject(color=BLUE, stroke_width=7)
         coast_path.set_points_as_corners(coast_points)
 
         elapsed = ValueTracker(0)
@@ -87,7 +87,7 @@ class TrajectoryAnimation(ThreeDScene):
                     np.interp(elapsed.get_value(), times, trajectory_km[:, i])
                     for i in range(3)
                 ]),
-                radius=0.07,
+                radius=0.09,
                 color=RED,
             )
         )
@@ -95,7 +95,7 @@ class TrajectoryAnimation(ThreeDScene):
             lambda: VGroup(
                 Text(f"Tiempo: {elapsed.get_value():.1f} s", font_size=18),
                 Text(
-                    f"Altitud: {np.interp(elapsed.get_value(), times, altitudes):.1f} km",
+                    f"Altitud: {np.interp(elapsed.get_value(), times, altitudes):.0f} m",
                     font_size=18,
                 ),
                 Text(
@@ -124,8 +124,8 @@ class TrajectoryAnimation(ThreeDScene):
 
         self.set_camera_orientation(
             phi=65 * DEGREES,
-            theta=-45 * DEGREES,
-            zoom=0.9,
+            theta=-115 * DEGREES,
+            zoom=0.7,
         )
         self.add_fixed_in_frame_mobjects(title, readout, legend)
         self.play(
