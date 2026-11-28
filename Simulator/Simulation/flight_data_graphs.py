@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 
-import csv
 import math
 import os
 from pathlib import Path
@@ -8,130 +7,20 @@ import subprocess
 import sys
 
 import numpy as np
-from Simulator.Rocket import rocket_config as rocket_settings
-from Simulator.Rocket.rocket import Rocket
-
-sys.dont_write_bytecode = True
-
 from manim import *
+from Simulator.Rocket import rocket_config as rocket_settings
+from Simulator.Simulation.flight_data_generator import (
+    OUTPUT_DIR,
+    generate_flight_data,
+    load_flight_data,
+)
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-OUTPUT_DIR = PROJECT_ROOT / "media" / "test 1"
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 GRAPHS_DIR = OUTPUT_DIR / "graficas"
 GRAPH_POINT_LIMIT = 2000
 
 config.media_dir = str(OUTPUT_DIR)
 config.images_dir = str(GRAPHS_DIR)
-
-
-class ThrustProfile(Scene):
-    def construct(self):
-        rocket = Rocket()
-        mass = rocket_settings.ROCKET_MASS_KG
-        time = ValueTracker(0)
-
-        title = Text("Empuje y aceleración del motor", font_size=32)
-        title.to_edge(UP)
-
-        axes = Axes(
-            x_range=[0, rocket.burn_time, 5],
-            y_range=[0, rocket.max_thrust, 20_000],
-            x_length=10,
-            y_length=4.5,
-            tips=False,
-            axis_config={"include_numbers": True},
-        ).to_edge(DOWN)
-
-        labels = axes.get_axis_labels(
-            x_label=Text("Tiempo (s)", font_size=24),
-            y_label=Text("Empuje (N)", font_size=24),
-        )
-
-        thrust_curve = axes.plot(
-            lambda t: rocket.thrust(t),
-            x_range=[0, rocket.burn_time],
-            color=YELLOW,
-        )
-
-        cursor = always_redraw(
-            lambda: Dot(
-                axes.c2p(time.get_value(), rocket.thrust(time.get_value())),
-                color=RED,
-            )
-        )
-
-        readout = always_redraw(
-            lambda: VGroup(
-                Text(f"Tiempo: {time.get_value():.1f} s", font_size=22),
-                Text(f"Empuje: {rocket.thrust(time.get_value()):.0f} N", font_size=22),
-                Text(
-                    f"Aceleración: "
-                    f"{rocket.engine_acceleration(mass, time.get_value()):.2f} m/s²",
-                    font_size=22,
-                ),
-            ).arrange(DOWN, aligned_edge=LEFT).next_to(title, DOWN)
-        )
-
-        self.play(
-            Write(title),
-            Create(axes),
-            Create(thrust_curve),
-            FadeIn(labels, cursor, readout),
-        )
-        self.play(
-            time.animate.set_value(rocket.burn_time),
-            run_time=8,
-            rate_func=linear,
-        )
-        self.wait()
-
-
-def simulate():
-    return Rocket().simulate_trajectory()
-
-
-def save_csv(states):
-    fields = [
-        "time_s",
-        "range_m",
-        "east_m",
-        "north_m",
-        "altitude_m",
-        "latitude_deg",
-        "longitude_deg",
-        "position_ecef_x_m",
-        "position_ecef_y_m",
-        "position_ecef_z_m",
-        "velocity_ecef_x_m_s",
-        "velocity_ecef_y_m_s",
-        "velocity_ecef_z_m_s",
-        "thrust_n",
-        "air_density_kg_m3",
-        "drag_force_n",
-        "drag_acceleration_m_s2",
-        "acceleration_x_m_s2",
-        "acceleration_up_m_s2",
-        "velocity_x_m_s",
-        "velocity_up_m_s",
-        "velocity_east_m_s",
-        "velocity_north_m_s",
-        "gravity_m_s2",
-        "acceleration_east_m_s2",
-        "acceleration_north_m_s2",
-        "gravity_delta_m_s2",
-    ]
-    initial_gravity = states[0]["gravity_m_s2"]
-    with (OUTPUT_DIR / "trajectory_data.csv").open(
-        "w", newline="", encoding="utf-8"
-    ) as csv_file:
-        writer = csv.DictWriter(csv_file, fieldnames=fields)
-        writer.writeheader()
-        for state in states:
-            row = dict(state)
-            row["gravity_delta_m_s2"] = (
-                state["gravity_m_s2"] - initial_gravity
-            )
-            writer.writerow(row)
 
 
 class TrajectoryGraph(Scene):
@@ -140,16 +29,19 @@ class TrajectoryGraph(Scene):
     series = ()
     y_decimal_places = 2
     output_name = ""
+    time_limit = None
 
     def construct(self):
-        states = simulate()
+        states = load_flight_data()
+        if self.time_limit is not None:
+            states = [
+                state for state in states
+                if state["time_s"] <= self.time_limit
+            ]
         times = np.array([state["time_s"] for state in states])
-        initial_gravity = states[0]["gravity_m_s2"]
         series_values = []
         for label, field, color in self.series:
             values = np.array([state[field] for state in states])
-            if field == "gravity_m_s2":
-                values = values - initial_gravity
             series_values.append((label, values, color))
 
         indices = np.linspace(
@@ -240,6 +132,17 @@ class AccelerationGraph(TrajectoryGraph):
     )
 
 
+class ThrustGraph(TrajectoryGraph):
+    graph_title = "Empuje del cohete"
+    y_label = "Empuje (N)"
+    y_decimal_places = 0
+    output_name = "empuje"
+    time_limit = rocket_settings.BURN_TIME_SECONDS
+    series = (
+        ("Empuje", "thrust_n", YELLOW),
+    )
+
+
 class VelocityGraph(TrajectoryGraph):
     graph_title = "Velocidad del cohete"
     y_label = "Velocidad (m/s)"
@@ -257,13 +160,23 @@ class GravityVariationGraph(TrajectoryGraph):
     y_decimal_places = 5
     output_name = "variacion_gravedad"
     series = (
-        ("Δg", "gravity_m_s2", GREEN),
+        ("Δg", "gravity_delta_m_s2", GREEN),
+    )
+
+
+class AltitudeGraph(TrajectoryGraph):
+    graph_title = "Altitud del cohete"
+    y_label = "Altitud (m)"
+    y_decimal_places = 0
+    output_name = "altitud"
+    series = (
+        ("Altitud", "altitude_m", BLUE),
     )
 
 
 class Trajectory3DGraph(ThreeDScene):
     def construct(self):
-        states = simulate()
+        states = load_flight_data()
         axes = ThreeDAxes(
             x_range=[-8, 8, 2],
             y_range=[-8, 8, 2],
@@ -317,12 +230,13 @@ class Trajectory3DGraph(ThreeDScene):
 
 
 def main():
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    save_csv(simulate())
+    generate_flight_data()
     scenes = (
+        ("ThrustGraph", "empuje"),
         ("AccelerationGraph", "aceleracion"),
         ("VelocityGraph", "velocidad"),
         ("GravityVariationGraph", "variacion_gravedad"),
+        ("AltitudeGraph", "altitud"),
         ("Trajectory3DGraph", "trayectoria_3d"),
     )
     environment = os.environ.copy()

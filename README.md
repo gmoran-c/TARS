@@ -2,10 +2,14 @@ Physics engine
 
 Gravity calculated using Somigliana
 
-PYTHONDONTWRITEBYTECODE=1 .venv/bin/python Python/executable.py
+Generate the flight-data CSV:
 
-PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m manim -pql Python/trajectory_animation.py TrajectoryAnimation
+```bash
+PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m Simulator.Simulation.flight_data_generator
+```
 
-PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m manim -s -ql -o trayectoria_3d Python/executable.py Trajectory3DGraph
+Generate the flight graphs from that CSV:
 
-PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m manim -pql Python/trajectory_animation.py TrajectoryAnimation
+```bash
+PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m Simulator.Simulation.flight_data_graphs
+```

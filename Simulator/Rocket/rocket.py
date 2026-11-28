@@ -1,7 +1,7 @@
 import math
 import numpy as np
 
-import rocket_config as config
+from . import rocket_config as config
 from Simulator.Physics import physics_formulas as pf
 
 class Rocket:
