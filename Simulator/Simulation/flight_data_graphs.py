@@ -26,7 +26,7 @@ config.images_dir = str(GRAPHS_DIR)
 class TrajectoryGraph(Scene):
     graph_title = ""
     y_label = ""
-    x_label = "Tiempo (s)"
+    x_label = "Time (s)"
     x_field = "time_s"
     x_scale = 1
     show_legend = True
@@ -131,10 +131,10 @@ class TrajectoryGraph(Scene):
 
 
 class AccelerationGraph(TrajectoryGraph):
-    graph_title = "Aceleración del cohete"
-    y_label = "Aceleración (m/s²)"
+    graph_title = "Rocket acceleration"
+    y_label = "Acceleration (m/s²)"
     y_decimal_places = 1
-    output_name = "aceleracion"
+    output_name = "acceleration"
     series = (
         ("Horizontal", "acceleration_x_m_s2", YELLOW),
         ("Vertical", "acceleration_up_m_s2", BLUE),
@@ -142,42 +142,42 @@ class AccelerationGraph(TrajectoryGraph):
 
 
 class ThrustGraph(TrajectoryGraph):
-    graph_title = "Empuje del cohete"
-    y_label = "Empuje (N)"
+    graph_title = "Rocket thrust"
+    y_label = "Thrust (N)"
     y_decimal_places = 0
-    output_name = "empuje"
+    output_name = "thrust"
     time_limit = rocket_settings.BURN_TIME_SECONDS
     series = (
-        ("Empuje", "thrust_n", YELLOW),
+        ("Thrust", "thrust_n", YELLOW),
     )
 
 
 class MassGraph(TrajectoryGraph):
-    graph_title = "Masa del cohete durante el vuelo"
-    y_label = "Masa (kg)"
+    graph_title = "Rocket mass during flight"
+    y_label = "Mass (kg)"
     y_decimal_places = 0
-    output_name = "masa"
+    output_name = "mass"
     series = (
-        ("Masa total", "mass_kg", GREEN),
+        ("Total mass", "mass_kg", GREEN),
     )
 
 
 class PropellantConsumptionGraph(TrajectoryGraph):
-    graph_title = "Propelente consumido"
-    y_label = "Propelente consumido (kg)"
+    graph_title = "Propellant consumed"
+    y_label = "Propellant consumed (kg)"
     y_decimal_places = 0
-    output_name = "propelente_consumido"
+    output_name = "propellant_consumed"
     time_limit = rocket_settings.BURN_TIME_SECONDS
     series = (
-        ("Consumido", "propellant_consumed_kg", ORANGE),
+        ("Consumed", "propellant_consumed_kg", ORANGE),
     )
 
 
 class VelocityGraph(TrajectoryGraph):
-    graph_title = "Velocidad del cohete"
-    y_label = "Velocidad (m/s)"
+    graph_title = "Rocket velocity"
+    y_label = "Velocity (m/s)"
     y_decimal_places = 1
-    output_name = "velocidad"
+    output_name = "velocity"
     series = (
         ("Horizontal", "velocity_x_m_s", YELLOW),
         ("Vertical", "velocity_up_m_s", BLUE),
@@ -185,74 +185,74 @@ class VelocityGraph(TrajectoryGraph):
 
 
 class GravityVariationGraph(TrajectoryGraph):
-    graph_title = "Variación de la gravedad"
-    y_label = "Δg respecto al lanzamiento (m/s²)"
+    graph_title = "Gravity variation"
+    y_label = "Δg relative to launch (m/s²)"
     y_decimal_places = 5
-    output_name = "variacion_gravedad"
+    output_name = "gravity_variation"
     series = (
         ("Δg", "gravity_delta_m_s2", GREEN),
     )
 
 
 class GravityMagnitudeGraph(TrajectoryGraph):
-    graph_title = "Gravedad durante el vuelo"
-    y_label = "Gravedad (m/s²)"
+    graph_title = "Gravity during flight"
+    y_label = "Gravity (m/s²)"
     y_decimal_places = 4
-    output_name = "gravedad"
+    output_name = "gravity"
     series = (
         ("g", "gravity_m_s2", GREEN),
     )
 
 
 class AltitudeGraph(TrajectoryGraph):
-    graph_title = "Altitud del cohete"
-    y_label = "Altitud (m)"
+    graph_title = "Rocket altitude"
+    y_label = "Altitude (m)"
     y_decimal_places = 0
-    output_name = "altitud"
+    output_name = "altitude"
     series = (
-        ("Altitud", "altitude_m", BLUE),
+        ("Altitude", "altitude_m", BLUE),
     )
 
 class AltitudeDistanceGraph(TrajectoryGraph):
-    graph_title = "Altitud en función de la distancia recorrida"
-    y_label = "Altitud (m)"
-    x_label = "Distancia (m)"
+    graph_title = "Altitude versus traveled distance"
+    y_label = "Altitude (m)"
+    x_label = "Distance (m)"
     x_field = "ellipsoidal_surface_distance_m"
     x_scale = 1
     show_legend = False
     y_decimal_places = 0
-    output_name = "altitud_vs_distancia"
+    output_name = "altitude_vs_distance"
     series = (
-        ("Altitud", "altitude_m", BLUE),
+        ("Altitude", "altitude_m", BLUE),
     )
 
 class EllipsoidalDistanceGraph(TrajectoryGraph):
-    graph_title = "Distancia recorrida sobre el elipsoide"
-    y_label = "Distancia acumulada (m)"
+    graph_title = "Distance traveled over the ellipsoid"
+    y_label = "Cumulative distance (m)"
     y_decimal_places = 0
-    output_name = "distancia_elipsoidal"
+    output_name = "ellipsoidal_distance"
     series = (
-        ("Distancia", "ellipsoidal_surface_distance_m", GREEN),
+        ("Distance", "ellipsoidal_surface_distance_m", GREEN),
     )
 
 
 class AirResistanceGraph(TrajectoryGraph):
-    graph_title = "Resistencia del aire"
-    y_label = "Fuerza de arrastre (N)"
+    graph_title = "Aerodynamic drag"
+    y_label = "Drag force (N)"
     y_decimal_places = 0
-    output_name = "resistencia_aire"
+    output_name = "aerodynamic_drag"
     series = (
-        ("Resistencia", "drag_force_n", RED),
+        ("Drag", "drag_force_n", RED),
     )
 
 
 class NoseSurfaceTemperatureGraph(TrajectoryGraph):
-    graph_title = "Estimación de temperatura en la punta"
-    y_label = "Temperatura superficial (°C)"
+    graph_title = "Estimated nose surface temperature"
+    y_label = "Surface temperature (°C)"
     y_decimal_places = 0
-    output_name = "temperatura_punta"
+    output_name = "nose_surface_temperature"
     series = (
-        ("Temperatura", "nose_surface_temperature_c", RED),
+        ("Temperature", "nose_surface_temperature_c", RED),
     )
 
 
@@ -300,7 +300,7 @@ class Trajectory3DGraph(ThreeDScene):
         trajectory = VMobject(color=YELLOW, stroke_width=4)
         trajectory.set_points_as_corners(path_points)
 
-        title = Text("Trayectoria 3D sobre el elipsoide terrestre", font_size=26)
+        title = Text("3D trajectory over the terrestrial ellipsoid", font_size=26)
         title.to_corner(UL)
         self.set_camera_orientation(
             phi=95 * DEGREES,
@@ -314,19 +314,19 @@ class Trajectory3DGraph(ThreeDScene):
 def main():
     generate_flight_data()
     scenes = (
-        ("ThrustGraph", "empuje"),
-        ("MassGraph", "masa"),
-        ("PropellantConsumptionGraph", "propelente_consumido"),
-        ("AccelerationGraph", "aceleracion"),
-        ("VelocityGraph", "velocidad"),
-        ("GravityVariationGraph", "variacion_gravedad"),
-        ("GravityMagnitudeGraph", "gravedad"),
-        ("AltitudeGraph", "altitud"),
-        ("AltitudeDistanceGraph", "altitud_vs_distancia"),
-        ("EllipsoidalDistanceGraph", "distancia_elipsoidal"),
-        ("AirResistanceGraph", "resistencia_aire"),
-        ("NoseSurfaceTemperatureGraph", "temperatura_punta"),
-        ("Trajectory3DGraph", "trayectoria_3d"),
+        ("ThrustGraph", "thrust"),
+        ("MassGraph", "mass"),
+        ("PropellantConsumptionGraph", "propellant_consumed"),
+        ("AccelerationGraph", "acceleration"),
+        ("VelocityGraph", "velocity"),
+        ("GravityVariationGraph", "gravity_variation"),
+        ("GravityMagnitudeGraph", "gravity"),
+        ("AltitudeGraph", "altitude"),
+        ("AltitudeDistanceGraph", "altitude_vs_distance"),
+        ("EllipsoidalDistanceGraph", "ellipsoidal_distance"),
+        ("AirResistanceGraph", "aerodynamic_drag"),
+        ("NoseSurfaceTemperatureGraph", "nose_surface_temperature"),
+        ("Trajectory3DGraph", "trajectory_3d"),
     )
     environment = os.environ.copy()
     environment["PYTHONDONTWRITEBYTECODE"] = "1"
