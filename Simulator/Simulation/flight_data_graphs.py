@@ -216,9 +216,9 @@ class AltitudeGraph(TrajectoryGraph):
 class AltitudeDistanceGraph(TrajectoryGraph):
     graph_title = "Altitud en función de la distancia recorrida"
     y_label = "Altitud (m)"
-    x_label = "Distancia (km)"
+    x_label = "Distancia (m)"
     x_field = "ellipsoidal_surface_distance_m"
-    x_scale = 1 / 1000
+    x_scale = 1
     show_legend = False
     y_decimal_places = 0
     output_name = "altitud_vs_distancia"
