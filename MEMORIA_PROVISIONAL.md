@@ -1,86 +1,102 @@
-# Memoria provisional: simulación 3D de la trayectoria de un cohete
+# Provisional report: 3D rocket trajectory simulation
 
-**Fecha:** 5 de diciembre de 2026
-**Estado:** Trabajo en progreso; parámetros y modelo físico pendientes de consolidación.
+**Date:** December 5, 2026
+**Status:** Work in progress; parameters and physical model are not yet finalized.
 
-## 1. Objetivo
+## 1. Objective
 
-El proyecto simula la trayectoria de un cohete durante la fase propulsada y el vuelo posterior. La posición se integra en tres dimensiones respecto a la Tierra, representada mediante un elipsoide, y la gravedad se actualiza en cada paso temporal. El renderizador actual produce gráficas de magnitudes del vuelo y una vista 3D de la trayectoria sobre el elipsoide terrestre.
+The project simulates a rocket trajectory during powered flight and the
+subsequent coast phase. Position is integrated in three dimensions relative to
+Earth, represented by an ellipsoid, and gravity is updated at each time step.
+The current renderer produces flight-parameter plots and a 3D view of the
+trajectory over the terrestrial ellipsoid.
 
-## 2. Modelo terrestre y coordenadas
+## 2. Earth model and coordinates
 
-La superficie terrestre se representa mediante un elipsoide WGS84 con radio ecuatorial de **6.378.137 m** y radio polar configurado en **6.356.752 m** (redondeado). La integración emplea coordenadas cartesianas ECEF; las conversiones entre ECEF y coordenadas geodésicas permiten obtener latitud, longitud y altura elipsoidal en cada instante.
+Earth's surface is represented by a WGS84 ellipsoid with an equatorial radius
+of **6,378,137 m** and a configured polar radius of **6,356,752 m** (rounded).
+Integration uses Earth-centered, Earth-fixed (ECEF) Cartesian coordinates.
+Conversions between ECEF and geodetic coordinates provide latitude, longitude
+and ellipsoidal altitude at each time step.
 
-La gravedad se calcula con la fórmula de gravedad normal existente, dependiente
-de la latitud, y una corrección por altura. Su dirección se aproxima mediante
-la normal local al elipsoide. También se incorpora el término de Coriolis
-asociado a la rotación terrestre.
+Gravity is calculated using the existing normal-gravity formula, which
+depends on latitude, with an altitude correction. Its direction is
+approximated by the local normal to the ellipsoid. The Coriolis term associated
+with Earth's rotation is also included.
 
-## 3. Empuje, masa e integración
+## 3. Thrust, mass and integration
 
-El empuje usa un perfil temporal con subida suave, tramo principal y apagado progresivo. La aceleración debida al motor se obtiene como empuje dividido por masa; la gravedad se aplica como aceleración.
+Thrust follows a time-dependent profile with a smooth ramp-up, main burn and
+gradual tail-off. Engine acceleration is calculated as thrust divided by mass;
+gravity is applied as an acceleration.
 
-La integración utiliza pasos temporales configurables. El valor predeterminado actual es `0.005 s`. La actualización de velocidad y posición corresponde a un esquema Euler semiimplícito. La simulación detecta el impacto y termina la trayectoria al alcanzar de nuevo la superficie.
+Integration uses configurable time steps; the current default is `0.005 s`.
+Velocity and position are updated with a semi-implicit Euler scheme. The
+simulation detects impact and ends the trajectory when the rocket reaches the
+surface again.
 
-La resistencia aerodinámica se calcula con `F_d = 0.5 × ρ(h) × Cd × A × v²`, en sentido opuesto a la velocidad relativa respecto al aire. La densidad `ρ(h)` usa capas de la Atmósfera Estándar Internacional hasta 84,852 km y una extrapolación exponencial por encima. El área frontal se obtiene del diámetro configurable mediante `A = π × D² / 4`; el valor actual configurado es `D = 3,7 m`, que da un área aproximada de `10,75 m²`. El coeficiente de arrastre predeterminado es `Cd = 0.447`. Estos valores deben confirmarse para el cohete representado. Se supone aire en calma que rota con la Tierra; no se modelan vientos.
+Aerodynamic drag is calculated as `F_d = 0.5 × ρ(h) × Cd × A × v²`, opposite
+to velocity relative to the air. Air density `ρ(h)` uses the International
+Standard Atmosphere layers up to 84.852 km and an exponential extrapolation
+above that altitude. Reference area is derived from the configurable diameter
+using `A = π × D² / 4`; the current diameter is `D = 3.7 m`, giving an area of
+approximately `10.75 m²`. The default drag coefficient is `Cd = 0.447`. These
+values need to be verified for the rocket being represented. The model assumes
+still air rotating with Earth and does not model wind.
 
-## 4. Parámetros actuales y limitaciones
+## 4. Current parameters and limitations
 
-La configuración compartida está en `Simulator/Rocket/rocket_config.py`. Los
-valores actuales incluyen masa inicial de **549.000 kg**, masa seca de
-**26.200 kg**, impulso específico de **282 s**, empuje máximo de **7.600.000 N**
-y combustión de **162 s**. La rampa de subida es de **1 s** y el apagado
-progresivo de **2 s**. La ubicación inicial es **37,1° N, 6,7° O**, con azimut
-de **90°**, giro configurado de **70°**, altitud inicial de **0 m** y hasta
-**1.000 s** de vuelo después del periodo de combustión. El paso temporal
-predeterminado es `0.005 s`.
+Shared configuration is in `Simulator/Rocket/rocket_config.py`. Current values
+include an initial mass of **549,000 kg**, dry mass of **26,200 kg**, specific
+impulse of **282 s**, maximum thrust of **7,600,000 N**, and a burn time of
+**162 s**. Ramp-up lasts **1 s** and tail-off lasts **2 s**. The launch location
+is **37.1° N, 6.7° W**, with an azimuth of **90°**, configured turn angle of
+**70°**, initial altitude of **0 m**, and up to **1,000 s** of coast time. The
+default time step is `0.005 s`.
 
-La masa disminuye según el empuje y el impulso específico hasta alcanzar la
-masa seca; no se modelan sustentación ni cambios de empuje por presión
-atmosférica. La resistencia aerodinámica usa valores genéricos de `Cd` y área,
-y supone aire en calma que rota con la Tierra. La temperatura de la punta es
-una estimación simplificada basada en propiedades representativas, no medidas
-de una estructura concreta. Los parámetros y supuestos todavía deben
-verificarse. Por ello, los resultados son ilustrativos y no deben interpretarse
-como una predicción validada ni como una reproducción confirmada de un cohete
-real.
+Mass decreases according to thrust and specific impulse until it reaches dry
+mass; lift and pressure-dependent thrust changes are not modeled.
+Aerodynamic drag uses generic `Cd` and reference-area values and assumes still
+air rotating with Earth. Nose temperature is a simplified estimate based on
+representative properties, not measurements from a specific structure. The
+parameters and assumptions still need verification. Results are illustrative
+and should not be interpreted as a validated prediction or a confirmed
+reproduction of a real rocket.
 
-## 5. Visualizaciones y datos
+## 5. Visualizations and data
 
-Las gráficas temporales muestran las magnitudes disponibles en el CSV. La vista
-3D representa la posición ECEF respecto al elipsoide terrestre; las demás
-gráficas incluyen altitud, distancia recorrida, velocidad, aceleración, empuje,
-masa, propelente, gravedad, arrastre y temperatura estimada de la punta.
+Time-series plots show the quantities available in the CSV. The 3D view shows
+the ECEF trajectory relative to the terrestrial ellipsoid. Other plots cover
+altitude, distance traveled, velocity, acceleration, thrust, mass, propellant,
+gravity, drag and estimated nose temperature.
 
-El generador exporta un CSV de estados en
-`media/flight_analysis/trajectory_data.csv`; no se generan tablas de una base
-de datos. Cada fila es un instante de la simulación. El esquema completo de sus
-36 columnas, agrupadas por magnitud y con unidades, está documentado en el
-README. Incluye tiempo, recorrido, coordenadas geodésicas y ECEF, velocidad,
-empuje, masa y propelente, atmósfera, arrastre, estimación térmica, aceleración
-y gravedad.
+The generator writes a state-data CSV to
+`media/flight_analysis/trajectory_data.csv`; it does not create database
+tables. Each row represents one simulation time step. The README documents
+all 36 columns, grouped by quantity and with units. They cover time and range,
+geodetic and ECEF coordinates, velocity, thrust, mass and propellant,
+atmospheric conditions, drag, thermal estimates, acceleration and gravity.
 
-El renderizador produce imágenes de empuje, masa, propelente consumido,
-aceleración, velocidad, gravedad, altitud, altitud frente a distancia
-elipsoidal, distancia elipsoidal, arrastre, temperatura de la punta y
-trayectoria 3D. Los resultados se guardan bajo
-`media/flight_analysis/graficas/`. `media/` está excluida de Git, por lo que
-los resultados se regeneran localmente con los comandos del README.
+The renderer produces plots of thrust, mass, propellant consumed, acceleration,
+velocity, gravity, altitude, altitude versus ellipsoidal distance, ellipsoidal
+distance, drag, nose temperature and the 3D trajectory. Outputs are saved under
+`media/flight_analysis/graficas/`. The `media/` directory is excluded from Git,
+so generated outputs are recreated locally using the commands in the README.
 
-## 6. Ejecución
+## 6. Running the project
 
-Desde la raíz del repositorio y con las dependencias disponibles en `.venv`:
+From the repository root, with dependencies available in `.venv`:
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m Simulator.Simulation.flight_data_generator
 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m Simulator.Simulation.flight_data_graphs
 ```
 
-El segundo comando vuelve a generar el CSV antes de renderizar las imágenes.
+The second command regenerates the CSV before rendering the images.
 
-## 7. Próximos pasos
+## 7. Next steps
 
-Para consolidar el proyecto, falta documentar y verificar las fuentes de los
-parámetros, contrastar los resultados con datos de referencia y evaluar las
-limitaciones de los modelos aerodinámico y térmico. La implementación y estos
-valores siguen en desarrollo.
+To consolidate the project, parameter sources need to be documented and
+verified, results compared with reference data, and the limitations of the
+aerodynamic and thermal models assessed. The implementation and parameter
+values remain under development.
